@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>清泉到家 · UI 设计系统 v1</title>
+<style>
+:root{
+  --p:#0F62D6; --p-dark:#0A55BE; --p-soft:#EAF2FE; --p-line:#C7DBFB;
+  --acc:#0E9384; --acc-soft:#E4F5F2;
+  --n900:#0F172A; --n700:#334155; --n500:#64748B; --n400:#94A3B8;
+  --line:#E6EBF2; --bg:#F4F6F9; --white:#fff;
+  --ok:#15803D; --ok-soft:#E9F6EE; --warn:#B45309; --warn-soft:#FDF3E4; --danger:#D92D20; --danger-soft:#FDECEA;
+  --r1:8px; --r2:12px; --r3:16px;
+  --sd1:0 1px 2px rgba(15,23,42,.05);
+  --sd2:0 8px 24px rgba(15,23,42,.08);
+  --f:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+body{font-family:var(--f);background:#F7F9FC;color:var(--n700);font-size:14px;line-height:1.6}
+.doc{max-width:1440px;margin:0 auto;padding:56px 40px 96px}
+
+/* ---------- 文档骨架 ---------- */
+.hero{border-bottom:1px solid var(--line);padding-bottom:32px;margin-bottom:40px}
+.hero h1{font-size:28px;line-height:1.3;font-weight:600;color:var(--n900);letter-spacing:-.01em}
+.hero p{margin-top:10px;font-size:15px;color:var(--n500);max-width:760px}
+.hero__meta{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--white);border:1px solid var(--line);font-size:12px;color:var(--n500)}
+.pill b{font-weight:500;color:var(--n900)}
+.sec{margin-bottom:64px}
+.sec__h{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.sec__n{font-size:12px;font-weight:500;color:var(--p);letter-spacing:.08em}
+.sec__h h2{font-size:19px;font-weight:600;color:var(--n900)}
+.sec__d{font-size:13px;color:var(--n500);margin-bottom:24px;max-width:820px}
+
+/* ---------- 原则 ---------- */
+.principles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pr{background:var(--white);border:1px solid var(--line);border-radius:var(--r3);padding:20px}
+.pr__k{font-size:11px;font-weight:500;color:var(--p);letter-spacing:.06em}
+.pr h3{font-size:15px;font-weight:600;color:var(--n900);margin:8px 0 6px}
+.pr p{font-size:13px;color:var(--n500);line-height:1.7}
+.pr__x{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12px;color:var(--n400)}
+.pr__x b{color:var(--danger);font-weight:400;text-decoration:line-through}
+
+/* ---------- Tokens ---------- */
+.tok{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--r3);padding:22px}
+.panel h3{font-size:13px;font-weight:600;color:var(--n900);margin-bottom:16px;display:flex;justify-content:space-between}
+.panel h3 span{font-weight:400;color:var(--n400);font-size:11px}
+.sw{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.sw__i{display:flex;align-items:center;gap:10px}
+.sw__c{width:36px;height:36px;border-radius:var(--r1);border:1px solid rgba(15,23,42,.06);flex:none}
+.sw__t{min-width:0}
+.sw__t b{display:block;font-size:12px;font-weight:500;color:var(--n900)}
+.sw__t span{display:block;font-size:11px;color:var(--n400);font-family:ui-monospace,Menlo,monospace}
+.type-row{display:flex;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.type-row:last-child{border:0}
+.type-row i{width:88px;flex:none;font-size:11px;color:var(--n400);font-style:normal;font-family:ui-monospace,Menlo,monospace}
+.type-row em{font-style:normal;color:var(--n900)}
+.sp-row{display:flex;align-items:center;gap:12px;padding:7px 0}
+.sp-bar{height:10px;background:var(--p-soft);border-radius:2px}
+.sp-row i{font-size:11px;color:var(--n400);width:78px;flex:none;font-style:normal;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+.rad-row{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:12px;color:var(--n500)}
+.rad-box{width:44px;height:28px;background:var(--p-soft);border:1px solid var(--p-line)}
+
+/* ---------- 组件表 ---------- */
+.comp{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.comp .panel{display:flex;flex-direction:column;gap:14px}
+.comp__lab{font-size:11px;color:var(--n400);letter-spacing:.04em;text-transform:uppercase}
+
+/* ---------- 通用组件（页面稿复用） ---------- */
+.card{background:#fff;border-radius:var(--r3);box-shadow:var(--sd1);border:1px solid rgba(15,23,42,.04)}
+.card--pad{padding:16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 20px;border:none;border-radius:999px;font-family:var(--f);font-size:16px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn--primary{background:var(--p);color:#fff}
+.btn--primary:active{background:var(--p-dark)}
+.btn--ghost{background:#fff;color:var(--n700);border:1px solid var(--line)}
+.btn--soft{background:var(--p-soft);color:var(--p)}
+.btn--block{width:100%}
+.btn--sm{height:32px;font-size:13px;padding:0 14px}
+.btn--lg{height:48px}
+.btn[disabled]{background:var(--line);color:var(--n400);cursor:not-allowed}
+.link{font-size:13px;color:var(--p);cursor:pointer}
+.ic{width:20px;height:20px;flex:none;display:block}
+.ic--14{width:14px;height:14px}.ic--16{width:16px;height:16px}.ic--20{width:20px;height:20px}.ic--24{width:24px;height:24px}.ic--28{width:28px;height:28px}
+.t-h2{font-size:20px;line-height:28px;font-weight:600;color:var(--n900);letter-spacing:-.01em}
+.t-title{font-size:15px;line-height:22px;font-weight:500;color:var(--n900)}
+.t-body{font-size:14px;line-height:21px;color:var(--n700)}
+.t-sub{font-size:12px;line-height:18px;color:var(--n500)}
+.t-cap{font-size:11px;line-height:16px;color:var(--n500)}
+.muted{color:var(--n500)}
+.num{font-variant-numeric:tabular-nums}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:500}
+.tag--primary{background:var(--p-soft);color:var(--p)}
+.tag--acc{background:var(--acc-soft);color:var(--acc)}
+.tag--warn{background:var(--warn-soft);color:var(--warn)}
+.tag--ok{background:var(--ok-soft);color:var(--ok)}
+.tag--danger{background:var(--danger-soft);color:var(--danger)}
+.tag--gray{background:var(--bg);color:var(--n500)}
+.seg{display:flex;gap:4px;padding:4px;background:#EDF1F6;border-radius:999px}
+.seg__i{flex:1;height:34px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:999px;font-size:13px;color:var(--n500);cursor:pointer}
+.seg__i--on{background:#fff;color:var(--n900);font-weight:500;box-shadow:var(--sd1)}
+.chip{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:var(--r1);background:#fff;border:1px solid var(--line);font-size:13px;color:var(--n700);cursor:pointer}
+.chip--on{background:var(--p-soft);border-color:var(--p);color:var(--p);font-weight:500}
+.steps{display:flex;gap:4px;margin-top:12px}
+.steps s{flex:1;height:3px;border-radius:2px;background:#DDE4EE;text-decoration:none}
+.steps s.on{background:var(--p)}
+.tl{list-style:none}
+.tl__i{position:relative;padding:0 0 13px 22px}
+.tl__i:before{content:"";position:absolute;left:3px;top:14px;bottom:0;width:1px;background:var(--line)}
+.tl__i:last-child{padding-bottom:0}
+.tl__i:last-child:before{display:none}
+.tl__d{position:absolute;left:0;top:4px;width:7px;height:7px;border-radius:50%;background:#D8DFE9}
+.tl__i.done .tl__d{background:var(--p)}
+.tl__i.now .tl__d{background:var(--p);box-shadow:0 0 0 3px var(--p-soft)}
+.tl__i.done .tl__t,.tl__i.now .tl__t{color:var(--n900);font-weight:500}
+.tl__t{font-size:13px;color:var(--n500)}
+.tl__s{font-size:11px;color:var(--n400);margin-top:2px}
+.price{font-size:16px;font-weight:600;color:var(--n900);font-variant-numeric:tabular-nums}
+.price i{font-size:11px;font-weight:500;font-style:normal;margin-right:1px}
+.tabb{height:68px;display:flex;background:#fff;border-top:1px solid var(--line);flex:none;position:relative;padding-bottom:16px}
+.tabb a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--n400);text-decoration:none}
+.tabb a.on{color:var(--p)}
+.tabb a.on span{font-weight:500}
+.tabb:after{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--n900)}
+.tabb--plain{height:56px;padding-bottom:0;border-radius:12px}
+.tabb--plain:after{display:none}
+.empty{text-align:center;padding:40px 0}
+.empty p{font-size:13px;color:var(--n500);margin-top:10px}
+
+
+/* ---------- 地址管理 ---------- */
+.addr{padding:14px}
+.addr__hd{display:flex;align-items:center;gap:8px}
+.addr__name{font-size:15px;font-weight:500;color:var(--n900)}
+.addr__phone{font-size:12px;color:var(--n500);font-variant-numeric:tabular-nums}
+.addr__txt{margin-top:8px;font-size:13px;line-height:1.65;color:var(--n700)}
+.addr__tags{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.addr__foot{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);min-height:36px}
+.addr__act{font-size:12px;color:var(--n500)}
+.addr__blocked{flex:1;min-width:0;font-size:12px;line-height:1.5;color:var(--n400)}
+.addr__set{flex:none;display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;border:1px solid #C7DBFB;background:#fff;font-size:11px;font-weight:500;color:var(--p)}
+.addr__sep{width:1px;height:11px;background:#E2E8F0}
+.addr__act--danger{color:var(--danger)}
+.footbar{flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 16px 26px}
+.hint{display:flex;align-items:flex-start;gap:6px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.65}
+.hint--ok{background:var(--acc-soft);color:#0B6B60}
+.hint--warn{background:var(--warn-soft);color:#7C3D06}
+.fld{display:flex;align-items:center;gap:10px;min-height:50px;padding:12px 0;border-bottom:1px solid var(--line)}
+.fld:last-child{border-bottom:0}
+.fld--stack{display:block;padding-bottom:14px}
+.fld__k{width:74px;flex:none;font-size:14px;color:var(--n700)}
+.fld__v{flex:1;min-width:0;font-size:14px;color:var(--n900);font-variant-numeric:tabular-nums}
+.fld__v--ph{color:#B6C0CE}
+.fld__ta{margin-top:8px;min-height:52px;font-size:14px;line-height:1.6;color:var(--n900)}
+.chip--sm{height:30px;font-size:12px;padding:0 12px}
+.swt{width:44px;height:26px;border-radius:13px;background:#E2E8F0;position:relative;flex:none}
+.swt:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.22)}
+.swt.on{background:var(--p)}
+.swt.on:after{left:21px}
+
+/* ---------- 手机框 ---------- */
+.frames{display:grid;grid-template-columns:repeat(3,393px);gap:44px 32px;justify-content:center;padding:4px 0 28px}
+@media (max-width:1400px){.frames{grid-template-columns:repeat(2,393px)}}
+@media (max-width:900px){.frames{grid-template-columns:393px}}
+.frame__cap{margin-bottom:14px}
+.frame__cap b{font-size:13px;font-weight:600;color:var(--n900)}
+.frame__cap span{display:block;font-size:12px;color:var(--n500);margin-top:2px}
+.phone{width:393px;height:852px;background:var(--bg);border-radius:40px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(15,23,42,.08),0 18px 40px -12px rgba(15,23,42,.18);position:relative}
+.sb{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:14px;font-weight:600;color:var(--n900);letter-spacing:.02em}
+.sb__ic{display:flex;align-items:center;gap:5px}
+.sb--light{color:#fff}
+.navb{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 0 16px}
+.navb__t{font-size:16px;font-weight:600;color:var(--n900)}
+.capsule{margin-left:auto;flex:none;width:87px;height:32px;border-radius:16px;background:rgba(255,255,255,.72);border:.5px solid rgba(15,23,42,.10);display:flex;align-items:center;justify-content:space-around;padding:0 2px}
+.capsule__dots{display:flex;gap:3px;align-items:center}
+.capsule__dots i{width:4px;height:4px;border-radius:50%;background:var(--n900);display:block}
+.capsule__line{width:1px;height:18px;background:rgba(15,23,42,.12)}
+.capsule__ring{width:11px;height:11px;border-radius:50%;border:1.3px solid var(--n900);display:flex;align-items:center;justify-content:center}
+.capsule__ring:after{content:"";width:3.5px;height:3.5px;border-radius:50%;background:var(--n900)}
+.scr{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 16px}
+.scr::-webkit-scrollbar{display:none}
+.scr--flush{padding:0 0 16px}
+.pad{padding-left:16px;padding-right:16px}
+.stack>*+*{margin-top:12px}
+.stack--tight>*+*{margin-top:8px}
+
+/* 首页 */
+.brandbar{height:44px;flex:none;display:flex;align-items:center;padding:0 8px 0 16px;gap:7px}
+.brandbar b{font-size:16px;font-weight:600;color:var(--n900);letter-spacing:.01em}
+.dotw{width:20px;height:20px;border-radius:50%;background:var(--p);display:flex;align-items:center;justify-content:center;color:#fff}
+.hero-card{background:#fff;border-radius:var(--r3);padding:16px;box-shadow:var(--sd1);border:1px solid rgba(15,23,42,.04)}
+.loc-b{font-size:20px;line-height:28px;font-weight:600;color:var(--n900);letter-spacing:-.01em}
+.ocard{background:var(--p-soft);border-radius:var(--r3);padding:16px;border:1px solid var(--p-line)}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center}
+.quick a{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;padding:6px 0}
+.quick__ic{width:40px;height:40px;border-radius:12px;background:var(--p-soft);color:var(--p);display:flex;align-items:center;justify-content:center}
+.quick span{font-size:12px;color:var(--n700)}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:2px}
+.hscroll::-webkit-scrollbar{display:none}
+.prod{flex:none;width:132px;background:#fff;border-radius:var(--r2);border:1px solid var(--line);padding:10px}
+.prod__img{height:48px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--n400);margin-bottom:8px}
+.prod__n{font-size:13px;line-height:18px;color:var(--n900);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod__s{font-size:11px;color:var(--n400);margin-top:2px}
+.prod__b{display:flex;align-items:flex-end;justify-content:space-between;margin-top:8px}
+.add{width:24px;height:24px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;border:none;flex:none}
+.act{background:#fff;border-radius:var(--r2);border:1px solid var(--line);padding:12px;display:flex;align-items:center;gap:10px}
+.act__ic{width:36px;height:36px;border-radius:10px;background:var(--bg);color:var(--n700);display:flex;align-items:center;justify-content:center;flex:none}
+.promo{height:40px;background:#fff;border:1px solid var(--line);border-radius:var(--r2);display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:12px;color:var(--n700)}
+
+
+/* 首页：沿用原型结构（海报 → 双模下单卡 → 快捷 → 再来一单 → 活动 → 公告） */
+.poster{position:relative;overflow:hidden;background:linear-gradient(168deg,#2A7FF0 0%,#0F62D6 56%,#0B4CB0 100%);padding-bottom:58px}
+.poster__wave{position:absolute;left:0;right:0;bottom:0;height:78px;opacity:.5}
+.poster__body{position:relative;padding:0 16px;text-align:center}
+.eyebrow{font-size:11px;letter-spacing:.30em;color:rgba(255,255,255,.66);font-weight:500}
+.poster h1{margin-top:7px;font-size:30px;line-height:1.25;font-weight:600;letter-spacing:.10em;color:#fff}
+.badge{display:inline-flex;align-items:center;height:28px;margin-top:12px;padding:0 14px;border-radius:999px;background:#fff;color:var(--p);font-size:13px;font-weight:500;letter-spacing:.05em}
+.stats{margin-top:14px;height:44px;display:grid;grid-template-columns:1fr 1fr;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.20);color:#fff;font-size:12px}
+.stats span{display:flex;align-items:center;justify-content:center;gap:5px}
+.stats span+span{border-left:1px solid rgba(255,255,255,.22)}
+.stats b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.stats i{font-style:normal;color:rgba(255,255,255,.82)}
+.entry{position:relative;padding:0 12px;margin-top:-46px;z-index:2}
+.entry__tabs{display:flex;align-items:flex-end}
+.entry__tab{position:relative;flex:1;height:34px;border:none;background:rgba(255,255,255,.22);color:rgba(255,255,255,.92);font-size:14px;font-family:var(--f);border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.entry__tab--on{height:44px;background:#fff;color:var(--p);font-size:16px;font-weight:600}
+.entry__badge{position:absolute;top:-8px;right:6px;height:18px;padding:0 6px;border-radius:6px 6px 6px 0;background:#D92D20;color:#fff;font-size:11px;display:flex;align-items:center;font-weight:500;line-height:1}
+.entry__body{background:#fff;border-radius:0 0 16px 16px;box-shadow:var(--sd1);padding:14px}
+.entry__tip{margin-top:10px;padding:7px 10px;border-radius:var(--r1);background:var(--p-soft);color:var(--p);font-size:12px;line-height:1.6;display:flex;gap:6px;align-items:flex-start}
+.entry__body .btn--primary{margin-top:12px}
+.entry__note{margin-top:8px;text-align:center;font-size:11px;color:var(--n400)}
+.quick3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick3 a{height:62px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--n900);text-decoration:none;box-shadow:var(--sd1)}
+.quick3__ic{width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.reorder{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;box-shadow:var(--sd1)}
+.reorder__ic{width:36px;height:36px;border-radius:50%;background:var(--p-soft);color:var(--p);display:flex;align-items:center;justify-content:center;flex:none}
+.grid-act{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:96px 96px;gap:8px}
+.act-big{grid-row:span 2;position:relative;overflow:hidden;background:var(--p-soft);border-radius:12px;padding:14px}
+.act-big__t{font-size:14px;line-height:22px;font-weight:600;color:var(--n900);white-space:nowrap}
+.act-big__tag{position:absolute;right:8px;top:13px;height:22px;padding:0 5px;border-radius:999px;background:#1668F0;color:#fff;font-size:11px;font-weight:500;display:flex;align-items:center}
+.act-big__drop{position:absolute;left:18px;bottom:26px;width:38px;height:38px;color:#BCD6FF;transform:rotate(-10deg)}
+.act-sm{position:relative;overflow:hidden;background:#FDECEA;border-radius:12px;padding:12px}
+.act-sm--indigo{background:#EDF0FE}
+.act-sm__ic{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff}
+.act-sm__ic--red{background:linear-gradient(140deg,#FF8AA0,#F5455C);box-shadow:0 6px 12px -3px rgba(245,69,92,.42)}
+.act-sm__ic--indigo{background:linear-gradient(140deg,#7AA8FF,#3D6DFF);box-shadow:0 6px 12px -3px rgba(61,109,255,.42);transform:rotate(12deg)}
+.act-big__card{position:absolute;right:14px;bottom:20px;width:88px;height:56px;border-radius:8px;background:linear-gradient(140deg,#4FA3FF,#1668F0);box-shadow:0 8px 16px -4px rgba(22,119,255,.45);transform:rotate(-6deg);display:flex;flex-direction:column;justify-content:space-between;padding:8px;color:#fff}
+.sec-t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;color:var(--n900)}
+.sec-t s{width:3px;height:15px;border-radius:2px;background:var(--p);text-decoration:none}
+
+/* 滚动吸顶导航 */
+.topbar{position:absolute;top:0;left:0;right:0;z-index:6;color:#fff;transition:background .18s ease,box-shadow .18s ease}
+.topbar.is-stuck{background:rgba(255,255,255,.97);box-shadow:0 1px 0 rgba(15,23,42,.07)}
+.topbar .sb{color:#fff}
+.topbar.is-stuck .sb{color:var(--n900)}
+.topbar__brand{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600}
+.topbar__comm{display:none;align-items:center;gap:4px;font-size:16px;font-weight:600;color:var(--n900)}
+.topbar.is-stuck .topbar__brand{display:none}
+.topbar.is-stuck .topbar__comm{display:flex}
+
+/* 选品 */
+.locbar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px;color:var(--n700)}
+.pick{flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
+.pick__cat{width:86px;flex:none;background:#EDF1F6;overflow-y:auto}
+.pick__cat::-webkit-scrollbar{display:none}
+.pick__c{position:relative;padding:14px 8px;font-size:12px;color:var(--n500);text-align:center;line-height:1.4}
+.pick__c.on{background:#fff;color:var(--n900);font-weight:500}
+.pick__c.on:before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;background:var(--p);border-radius:0 2px 2px 0}
+.pick__list{flex:1;min-width:0;overflow-y:auto;padding:12px 12px 16px;background:#fff}
+.pick__list::-webkit-scrollbar{display:none}
+.g-row{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.g-row:last-child{border:0}
+.g-img{width:64px;height:64px;border-radius:8px;background:var(--bg);color:var(--n400);display:flex;align-items:center;justify-content:center;flex:none}
+.g-info{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between}
+.cartbar{flex:none;margin:0 12px 12px;height:52px;background:var(--n900);border-radius:999px;display:flex;align-items:center;padding:0 6px 0 16px;gap:10px}
+.cartbar__b{min-width:0;color:#fff}
+.cartbar__b b{font-size:15px;font-weight:600}
+.cartbar__b span{display:block;font-size:10px;color:rgba(255,255,255,.6);line-height:1.4}
+.cartbar .btn--primary{height:40px;background:#fff;color:var(--n900);font-size:14px;padding:0 18px}
+
+/* 确认订单 */
+.line-item{display:flex;align-items:center;gap:10px}
+.thumb{width:44px;height:44px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--n400);flex:none}
+.kv{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:13px;color:var(--n700)}
+.kv b{font-weight:500;color:var(--n900);font-variant-numeric:tabular-nums}
+.pay-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pay-row:last-child{border:0}
+.radio{width:18px;height:18px;border-radius:50%;border:1px solid #CBD5E1;flex:none;margin-left:auto}
+.radio.on{border:5px solid var(--p)}
+.paybar{flex:none;border-top:1px solid var(--line);background:#fff;padding:10px 16px 28px;display:flex;align-items:center;gap:12px}
+
+/* 订单详情 */
+.status-h{background:var(--p-soft);padding:16px 16px 20px;border-bottom:1px solid var(--p-line)}
+.status-h b{font-size:22px;line-height:30px;font-weight:600;color:var(--n900)}
+.courier{display:flex;align-items:center;gap:12px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--n400);flex:none}
+.iconbtn{width:36px;height:36px;border-radius:50%;background:var(--p-soft);color:var(--p);display:flex;align-items:center;justify-content:center;border:none;flex:none}
+.barrel-grid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px}
+.barrel-grid b{display:block;font-size:18px;font-weight:600;color:var(--n900);font-variant-numeric:tabular-nums}
+.barrel-grid span{font-size:11px;color:var(--n500)}
+
+/* 我的 */
+.me-h{background:var(--p-soft);padding:8px 16px 28px;display:flex;align-items:center;gap:12px}
+.me-av{width:56px;height:56px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--p);flex:none;border:2px solid #fff;box-shadow:var(--sd1)}
+.asset{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.asset b{display:block;font-size:19px;font-weight:600;color:var(--n900);font-variant-numeric:tabular-nums}
+.asset span{font-size:11px;color:var(--n500)}
+.asset__i{position:relative}
+.asset__i+.asset__i:before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1px;background:var(--line)}
+.ord4{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px}
+.ord4 a{text-decoration:none;color:var(--n700);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0}
+.list-i{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.list-i:last-child{border:0}
+.list-i .ic{color:var(--n500)}
+.list-i b{font-size:14px;font-weight:400;color:var(--n700);flex:1}
+
+/* 商家工作台 */
+.mkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mkpi>div{background:#fff;border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px}
+.mkpi b{display:block;font-size:19px;font-weight:600;color:var(--n900);font-variant-numeric:tabular-nums;line-height:1.3}
+.mkpi span{font-size:11px;color:var(--n500)}
+.todo{border:1px solid var(--line);border-radius:var(--r2);padding:12px}
+.mod9{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;text-align:center}
+.mod9 a{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--n700)}
+.mod9 i{width:40px;height:40px;border-radius:12px;background:var(--bg);color:var(--n700);display:flex;align-items:center;justify-content:center;position:relative}
+.mod9 em{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:var(--danger);color:#fff;font-size:9px;font-style:normal;display:flex;align-items:center;justify-content:center;font-weight:500}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-drop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5s-6.5 7.2-6.5 11a6.5 6.5 0 0 0 13 0c0-3.8-6.5-11-6.5-11z"/></g></symbol>
+<symbol id="i-barrel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10l-1 12H8L7 8z"/><path d="M8 8V6.5a4 4 0 0 1 8 0V8"/><path d="M7.6 13h8.8"/></g></symbol>
+<symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V9a3 3 0 0 0 0 6v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V15a3 3 0 0 0 0-6z"/><path d="M12 8.5v7" stroke-dasharray="1.5 2.5"/></g></symbol>
+<symbol id="i-recycle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 11.2A8 8 0 0 1 17.4 5.6"/><path d="M17.6 2.9v3.2h-3.2"/><path d="M19.8 12.8A8 8 0 0 1 6.6 18.4"/><path d="M6.4 21.1v-3.2h3.2"/></g></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></g></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z"/></g></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></g></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h10v9H3z"/><path d="M13 11h4l3 3v2h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></g></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5z"/></g></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></g></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></g></symbol>
+<symbol id="i-chevd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></g></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></g></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></g></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></g></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 10.5h9.4L19 7H6"/><circle cx="9" cy="18.5" r="1.4"/><circle cx="17" cy="18.5" r="1.4"/></g></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9S10.5 4 8 4a2 2 0 0 0 0 5h4zM12 9s1.5-5 4-5a2 2 0 0 1 0 5h-4z"/></g></symbol>
+<symbol id="i-coupon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V7.6c0-.9.7-1.6 1.6-1.6h12.8c.9 0 1.6.7 1.6 1.6V9a3 3 0 0 0 0 6v1.4c0 .9-.7 1.6-1.6 1.6H5.6c-.9 0-1.6-.7-1.6-1.6V15a3 3 0 0 0 0-6z"/><path d="M9.6 14.4 14.4 9.6"/><circle cx="9.9" cy="9.9" r="1.45"/><circle cx="14.1" cy="14.1" r="1.45"/></g></symbol>
+<symbol id="i-percent" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="16" r="2.2"/><path d="M18 6 6 18"/></g></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5V19h16V9.5"/><path d="M3 9.5 5.5 4h13L21 9.5a3 3 0 0 1-5.4 1.8 3 3 0 0 1-5.4 0A3 3 0 0 1 3 9.5z"/></g></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9"/></g></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/></g></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3.5"/><path d="M10.5 10.5 19 19M15.5 15.5 13.5 17.5M18 18l-2 2"/></g></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V10a6 6 0 0 1 12 0v7l1.5 2h-15L6 17z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></g></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v6c0 4.5-3 7.5-7 8.5-4-1-7-4-7-8.5V6l7-2.5z"/><path d="M9.5 11.5l1.8 1.8 3.4-3.4"/></g></symbol>
+<symbol id="i-headset" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4" height="6" rx="1.5"/><rect x="17.5" y="13" width="4" height="6" rx="1.5"/><path d="M20 19v.5a2.5 2.5 0 0 1-2.5 2.5H13"/></g></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8L19 8v12.5H6z"/><path d="M13.5 3.5V8H19M9.5 12.5h6M9.5 16h4"/></g></symbol>
+<symbol id="i-sig" viewBox="0 0 18 12"><g fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0.5" width="3" height="11.5" rx="1"/></g></symbol>
+<symbol id="i-wifi" viewBox="0 0 18 13"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.5a11 11 0 0 1 15 0"/><path d="M4.5 7.5a7 7 0 0 1 9 0"/><path d="M7.5 10.5a3 3 0 0 1 3 0"/></g><circle cx="9" cy="12.2" r="1" fill="currentColor"/></symbol>
+<symbol id="i-bat" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="1.8" fill="currentColor"/><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" fill-opacity=".4"/></symbol>
+</defs></svg>
+
+<div class="doc">
+
+<div class="hero">
+  <h1>清泉到家 · UI 设计系统 v1</h1>
+  <p>基于原型的业务模型重做视觉层。不改变业务流程与信息项，只解决三件事：字读得清、主色只有一个、用户打开首页先看到"我的水在哪"。</p>
+  <div class="hero__meta">
+    <span class="pill">画布 <b>393 × 852</b></span>
+    <span class="pill">尺寸换算 <b>1px = 2rpx</b></span>
+    <span class="pill">对比度 <b>正文 ≥ 4.5:1</b></span>
+    <span class="pill">渐变 <b>0 处</b></span>
+    <span class="pill">最小字号 <b>11px</b></span>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec__h"><span class="sec__n">01</span><h2>四条设计原则</h2></div>
+  <p class="sec__d">原型的视觉问题不是"不好看"，是没有约束：色值随手取、字号随手写、装饰替代信息。每条原则都对应原型的一处具体问题。</p>
+  <div class="principles">
+    <div class="pr">
+      <div class="pr__k">PRINCIPLE 01</div>
+      <h3>一个主色，不渐变</h3>
+      <p>全站只用一个品牌蓝承担交互，层级靠明度与留白，不靠渐变堆叠。</p>
+      <div class="pr__x">原型：<b>6 处渐变</b>，主色在 #1677FF / #5AAEFF / #3D6DFF 之间漂移</div>
+    </div>
+    <div class="pr">
+      <div class="pr__k">PRINCIPLE 02</div>
+      <h3>字号有底线</h3>
+      <p>正文 14px 起，辅助 12px，11px 只用于角标。手机上 10px 只够看清形状。</p>
+      <div class="pr__x">原型：<b>30+ 处 9–10px</b> 正文与 tabbar</div>
+    </div>
+    <div class="pr">
+      <div class="pr__k">PRINCIPLE 03</div>
+      <h3>首屏给状态，不给口号</h3>
+      <p>用户下次打开 90% 是为了看"水到哪了"，首页第一位必须是进行中的订单。</p>
+      <div class="pr__x">原型：首屏是 <b>"社区送水"标语 + 累计 12 万桶</b>，进行中订单不存在</div>
+    </div>
+    <div class="pr">
+      <div class="pr__k">PRINCIPLE 04</div>
+      <h3>把桶当资产讲清楚</h3>
+      <p>押金、欠桶是这个行业真正的纠纷源，要在下单、签收两处显性呈现，而不是藏在备注里。</p>
+      <div class="pr__x">原型：押桶金额混在 <b>barrel 对象</b>里，界面不解释</div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec__h"><span class="sec__n">02</span><h2>Design Tokens</h2></div>
+  <p class="sec__d">全部以 CSS 变量定义，迁移到 Taro 时可直接映射成 SCSS 变量或 design-token 文件，不需要重新取值。</p>
+  <div class="tok">
+    <div class="panel">
+      <h3>色彩 <span>Color</span></h3>
+      <div class="sw" style="margin-bottom:14px">
+        <div class="sw__i"><div class="sw__c" style="background:#0F62D6"></div><div class="sw__t"><b>Primary</b><span>#0F62D6 · 白字 5.75:1</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#0A55BE"></div><div class="sw__t"><b>Primary pressed</b><span>#0A55BE</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#EAF2FE"></div><div class="sw__t"><b>Primary soft</b><span>#EAF2FE · 浅底/选中</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#C7DBFB"></div><div class="sw__t"><b>Primary line</b><span>#C7DBFB · 描边</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#0E9384"></div><div class="sw__t"><b>Accent 水青</b><span>#0E9384 · 押桶/回收</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#E4F5F2"></div><div class="sw__t"><b>Accent soft</b><span>#E4F5F2</span></div></div>
+      </div>
+      <div class="sw">
+        <div class="sw__i"><div class="sw__c" style="background:#0F172A"></div><div class="sw__t"><b>文字 主</b><span>#0F172A · 17.9:1</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#334155"></div><div class="sw__t"><b>文字 次</b><span>#334155 · 10.4:1</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#64748B"></div><div class="sw__t"><b>文字 弱</b><span>#64748B · 4.76:1</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#94A3B8"></div><div class="sw__t"><b>占位 仅装饰</b><span>#94A3B8 · 2.8:1</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#E6EBF2"></div><div class="sw__t"><b>分割线</b><span>#E6EBF2</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#F4F6F9"></div><div class="sw__t"><b>页面底色</b><span>#F4F6F9</span></div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="sw">
+        <div class="sw__i"><div class="sw__c" style="background:#15803D"></div><div class="sw__t"><b>成功</b><span>#15803D</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#B45309"></div><div class="sw__t"><b>警告</b><span>#B45309</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#D92D20"></div><div class="sw__t"><b>危险</b><span>#D92D20</span></div></div>
+        <div class="sw__i"><div class="sw__c" style="background:#FDF3E4"></div><div class="sw__t"><b>警告 底</b><span>#FDF3E4</span></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>字体阶 <span>Type scale</span></h3>
+      <div class="type-row"><i>20 / 28</i><em style="font-size:20px;line-height:28px;font-weight:600">20 页面主标题</em></div>
+      <div class="type-row"><i>17 / 24</i><em style="font-size:17px;line-height:24px;font-weight:600">17 卡片标题</em></div>
+      <div class="type-row"><i>15 / 22</i><em style="font-size:15px;line-height:22px;font-weight:500">15 列表主文案</em></div>
+      <div class="type-row"><i>14 / 21</i><em style="font-size:14px;line-height:21px">14 正文默认</em></div>
+      <div class="type-row"><i>12 / 18</i><em style="font-size:12px;line-height:18px;color:#64748B">12 辅助说明</em></div>
+      <div class="type-row"><i>11 / 16</i><em style="font-size:11px;line-height:16px;color:#64748B">11 标签角标（下限）</em></div>
+      <div class="divider"></div>
+      <h3 style="margin-bottom:10px">间距 <span>4pt base</span></h3>
+      <div class="sp-row"><i>4 / 8rpx</i><div class="sp-bar" style="width:4px"></div></div>
+      <div class="sp-row"><i>8 / 16rpx</i><div class="sp-bar" style="width:8px"></div></div>
+      <div class="sp-row"><i>12 / 24rpx</i><div class="sp-bar" style="width:12px"></div></div>
+      <div class="sp-row"><i>16 / 32rpx</i><div class="sp-bar" style="width:16px"></div></div>
+      <div class="sp-row"><i>24 / 48rpx</i><div class="sp-bar" style="width:24px"></div></div>
+      <div class="sp-row"><i>32 / 64rpx</i><div class="sp-bar" style="width:32px"></div></div>
+      <div class="divider"></div>
+      <h3 style="margin-bottom:10px">圆角与投影 <span>Radius / Elevation</span></h3>
+      <div class="rad-row"><div class="rad-box" style="border-radius:8px"></div>8px 小控件 / 标签</div>
+      <div class="rad-row"><div class="rad-box" style="border-radius:12px"></div>12px 列表卡 / 商品</div>
+      <div class="rad-row"><div class="rad-box" style="border-radius:16px"></div>16px 主卡 / 弹层</div>
+      <div class="rad-row"><div class="rad-box" style="border-radius:999px"></div>999px 按钮 / 胶囊</div>
+      <div class="rad-row" style="color:#0F172A">阴影只用两档：<span style="color:#64748B">0 1px 2px 5% · 0 8px 24px 8%</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec__h"><span class="sec__n">03</span><h2>核心组件</h2></div>
+  <p class="sec__d">页面稿直接复用这组类名，组件即规范，避免"设计稿一套、代码又一套"。</p>
+  <div class="comp">
+    <div class="panel">
+      <div class="comp__lab">Button</div>
+      <button class="btn btn--primary btn--block">立即下单</button>
+      <button class="btn btn--soft btn--block">加入常买</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn--ghost btn--sm">取消</button>
+        <button class="btn btn--primary btn--sm">接单</button>
+        <button class="btn btn--sm" disabled>已售罄</button>
+      </div>
+      <div class="comp__lab" style="margin-top:2px">Segmented / Chip</div>
+      <div class="seg"><span class="seg__i seg__i--on">送水上门</span><span class="seg__i">网点自取</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="chip chip--on">今天 14–16</span>
+        <span class="chip">18–20</span>
+      </div>
+      <div class="comp__lab">Tag</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span class="tag tag--primary">配送中</span>
+        <span class="tag tag--acc">押桶</span>
+        <span class="tag tag--warn">少 1 桶</span>
+        <span class="tag tag--ok">已完成</span>
+        <span class="tag tag--gray">自取</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="comp__lab">Card / List item</div>
+      <div class="card card--pad" style="box-shadow:none;border:1px solid #E6EBF2">
+        <div class="row"><div><p class="t-title">农夫山泉 18.9L</p><p class="t-sub" style="margin-top:3px">18.9L/桶 · 满 2 桶免配送</p></div><span class="price"><i>¥</i>20</span></div>
+      </div>
+      <div class="card card--pad" style="box-shadow:none;border:1px solid #E6EBF2">
+        <div class="list-i" style="padding-top:0"><svg class="ic"><use href="#i-pin"/></svg><b>收货地址</b><span class="t-sub">2 个</span><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+        <div class="list-i" style="padding-bottom:0"><svg class="ic"><use href="#i-ticket"/></svg><b>我的水票</b><span class="t-sub">3 张</span><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="comp__lab">Progress / Timeline</div>
+      <div class="steps"><s class="on"></s><s class="on"></s><s></s><s></s></div>
+      <ul class="tl">
+        <li class="tl__i done"><span class="tl__d"></span><p class="tl__t">已支付</p><p class="tl__s">11-23 10:15</p></li>
+        <li class="tl__i now"><span class="tl__d"></span><p class="tl__t">配送中</p><p class="tl__s">李师傅已取货</p></li>
+        <li class="tl__i"><span class="tl__d"></span><p class="tl__t">已送达</p><p class="tl__s">待签收</p></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <div class="comp__lab">Feedback / State</div>
+      <div style="background:#FDF3E4;border-radius:12px;padding:12px 14px;display:flex;gap:8px">
+        <svg class="ic ic--16" style="color:#B45309;margin-top:2px"><use href="#i-bell"/></svg>
+        <p style="font-size:13px;line-height:1.6;color:#7C3D06">今日 18:00 后下单，配送顺延至次日 08:00。</p>
+      </div>
+      <div style="background:#E4F5F2;border-radius:12px;padding:12px 14px;display:flex;gap:8px">
+        <svg class="ic ic--16" style="color:#0E9384;margin-top:2px"><use href="#i-barrel"/></svg>
+        <p style="font-size:13px;line-height:1.6;color:#0B6B60">本次回收空桶 2 个，押金 ¥60 可原路退回。</p>
+      </div>
+      <div class="empty" style="padding:20px 0">
+        <svg class="ic ic--28" style="margin:0 auto;color:#CBD5E1"><use href="#i-list"/></svg>
+        <p>暂无配送中的订单</p>
+        <button class="btn btn--primary btn--sm" style="margin-top:12px">去下单</button>
+      </div>
+      <div class="comp__lab">TabBar</div>
+      <div class="tabb tabb--plain" style="border:1px solid #E6EBF2">
+        <a class="on"><svg class="ic ic--24"><use href="#i-home"/></svg><span>首页</span></a>
+        <a><svg class="ic ic--24"><use href="#i-list"/></svg><span>订单</span></a>
+        <a><svg class="ic ic--24"><use href="#i-user"/></svg><span>我的</span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec__h"><span class="sec__n">04</span><h2>页面稿</h2></div>
+  <p class="sec__d">八屏覆盖完整链路：用户首页 → 选品 → 确认订单（含水票/押桶）→ 履约跟踪 → 资产中心 → 收货地址 → 新增地址 → 商家工作台。数据沿用原型 mock，便于逐项对照。</p>
+
+  <div class="frames">
+
+    <!-- ============ 1 首页 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>01 首页</b><span>可滚动 · 滚过海报后头部吸顶为白色条并显示社区名</span></div>
+      <div class="phone">
+        <header class="topbar" id="tb1">
+          <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12"><use href="#i-sig"/></svg><svg width="17" height="13"><use href="#i-wifi"/></svg><svg width="25" height="12"><use href="#i-bat"/></svg></span></div>
+          <div class="navb">
+            <span class="topbar__brand"><svg class="ic"><use href="#i-drop"/></svg>清泉到家</span>
+            <span class="topbar__comm">阳光花园小区<svg class="ic ic--16"><use href="#i-chevd"/></svg></span>
+            <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+          </div>
+        </header>
+
+        <div class="scr scr--flush" id="scr1" style="padding-bottom:16px">
+
+          <section class="poster" style="padding-top:88px">
+            <svg class="poster__wave" viewBox="0 0 393 78" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 44c62-16 122 10 198 3s132-28 195-9v40H0z" fill="#fff" opacity=".08"/>
+              <path d="M0 60c74-12 118 6 198 1s130-18 195-5v22H0z" fill="#fff" opacity=".07"/>
+            </svg>
+            <div class="poster__body">
+              <p class="eyebrow">WATER DELIVERY</p>
+              <h1>社区送水</h1>
+              <span class="badge">一键叫水 · 送水上门</span>
+              <div class="stats">
+                <span>累计送水<b>128,640</b><i>桶</i></span>
+                <span>服务家庭<b>21,380</b><i>户</i></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="entry">
+            <div class="entry__tabs">
+              <button class="entry__tab entry__tab--on"><svg class="ic ic--16"><use href="#i-truck"/></svg>送水上门<span class="entry__badge">30 分钟达</span></button>
+              <button class="entry__tab"><svg class="ic ic--16"><use href="#i-store"/></svg>网点自取</button>
+            </div>
+            <div class="entry__body">
+              <p class="t-cap">选择服务社区</p>
+              <div class="row" style="margin-top:3px;align-items:flex-start">
+                <div style="min-width:0">
+                  <p class="loc-b" style="font-size:18px;line-height:24px">阳光花园小区</p>
+                  <p class="t-sub" style="margin-top:3px">服务网点：阳光花园水站 · 距您 320m · 约 30 分钟送达</p>
+                </div>
+                <span style="width:32px;height:32px;border-radius:50%;background:var(--p-soft);color:var(--p);display:flex;align-items:center;justify-content:center;flex:none"><svg class="ic ic--16"><use href="#i-pin"/></svg></span>
+              </div>
+              <p class="entry__tip"><svg class="ic ic--14" style="margin-top:2px;flex:none"><use href="#i-bell"/></svg><span>满 2 桶免配送费，无电梯 4 楼以上 +1 元/桶</span></p>
+              <button class="btn btn--primary btn--block">立即下单</button>
+              <p class="entry__note">在线挑选商品 · 送水上门 30 分钟达</p>
+            </div>
+          </section>
+
+          <section style="padding:16px 12px 0">
+            <div class="quick3">
+              <a href="#"><span class="quick3__ic" style="background:#DDE8FF;color:#1668F0"><svg class="ic ic--20"><use href="#i-ticket"/></svg></span>水票兑换</a>
+              <a href="#"><span class="quick3__ic" style="background:#DBF2E6;color:#0F9D63"><svg class="ic ic--20"><use href="#i-recycle"/></svg></span>空桶回收</a>
+              <a href="#"><span class="quick3__ic" style="background:#FDE1E3;color:#E0354B"><svg class="ic ic--20"><use href="#i-coupon"/></svg></span>领券中心</a>
+            </div>
+          </section>
+
+          <section style="padding:12px 12px 0">
+            <div class="reorder">
+              <span class="reorder__ic"><svg class="ic"><use href="#i-clock"/></svg></span>
+              <div style="flex:1;min-width:0">
+                <p class="t-title" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">再来一单：农夫山泉 18.9L × 2</p>
+                <p class="t-sub" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">上次 11-19 送至 3 栋 2 单元 601 · 已回收 2</p>
+              </div>
+              <span class="btn btn--primary" style="height:28px;font-size:12px;padding:0 12px;flex:none">复购</span>
+            </div>
+          </section>
+
+          <section style="padding:18px 12px 0">
+            <div class="sec-t"><s></s>优惠活动</div>
+            <div class="grid-act" style="margin-top:10px">
+              <a href="#" class="act-big">
+                <svg class="act-big__drop" aria-hidden="true"><use href="#i-drop"/></svg>
+                <p class="act-big__t">购买水票更优惠</p>
+                <span class="act-big__tag">多买多省</span>
+                <p class="t-sub" style="margin-top:6px;line-height:1.75;max-width:100px">买水票更划算<br>多买多省 · 直抵</p>
+                <div class="act-big__card">
+                  <span style="font-size:11px;opacity:.9">清泉到家</span>
+                  <span style="font-size:19px;font-weight:600;font-style:italic;letter-spacing:.03em">10+1</span>
+                </div>
+              </a>
+              <a href="#" class="act-sm">
+                <p class="t-title" style="font-size:15px">新人福利</p>
+                <p class="t-sub" style="margin-top:4px"><b style="color:#D92D20;font-size:13px">5 元</b> 首单立减</p>
+                <span class="act-sm__ic act-sm__ic--red"><svg class="ic ic--16"><use href="#i-gift"/></svg></span>
+              </a>
+              <a href="#" class="act-sm act-sm--indigo">
+                <p class="t-title" style="font-size:15px">包月水票</p>
+                <p class="t-sub" style="margin-top:4px">8 桶 ¥136 · 每桶 ¥17</p>
+                <span class="act-sm__ic act-sm__ic--indigo"><svg class="ic ic--16"><use href="#i-ticket"/></svg></span>
+              </a>
+            </div>
+          </section>
+
+          <section style="padding:12px 12px 0">
+            <div class="card" style="border-radius:12px;padding:12px">
+              <div style="display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--n900)">
+                <svg class="ic ic--16" style="color:var(--p)"><use href="#i-bell"/></svg>品牌公告
+              </div>
+              <p class="t-sub" style="margin-top:6px;line-height:1.7">11 月 25 日起冬季配送时间调整为 07:30–20:30；暴雨等恶劣天气可能延迟，敬请谅解。客服热线 400-820-6611。</p>
+            </div>
+          </section>
+
+        </div>
+        <div class="tabb">
+          <a class="on"><svg class="ic ic--24"><use href="#i-home"/></svg><span>首页</span></a>
+          <a><svg class="ic ic--24"><use href="#i-list"/></svg><span>订单</span></a>
+          <a><svg class="ic ic--24"><use href="#i-user"/></svg><span>我的</span></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 2 选品 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>02 选购商品</b><span>左分类右列表，底部常驻购物车</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb">
+          <svg class="ic ic--24" style="color:#334155"><use href="#i-back"/></svg>
+          <span class="navb__t">选购商品</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="locbar">
+          <span style="display:flex;align-items:center;gap:4px"><svg class="ic ic--14" style="color:#0F62D6"><use href="#i-pin"/></svg>阳光花园小区 · 阳光花园水站</span>
+          <span class="link" style="font-size:12px">切换</span>
+        </div>
+        <div style="padding:4px 16px 10px">
+          <div class="seg"><span class="seg__i seg__i--on">送水上门</span><span class="seg__i">网点自取</span></div>
+        </div>
+        <div class="pick">
+          <aside class="pick__cat">
+            <div class="pick__c on">全部</div>
+            <div class="pick__c">饮用水</div>
+            <div class="pick__c">水票</div>
+            <div class="pick__c">包月套餐</div>
+            <div class="pick__c">箱装水</div>
+            <div class="pick__c">饮水机</div>
+            <div class="pick__c">空桶押金</div>
+          </aside>
+          <div class="pick__list">
+            <p class="t-cap" style="margin-bottom:4px">饮用水 · 6 款</p>
+            <div class="g-row">
+              <div class="g-img"><svg class="ic ic--28"><use href="#i-barrel"/></svg></div>
+              <div class="g-info">
+                <div>
+                  <p class="t-title" style="font-size:14px">农夫山泉 天然水</p>
+                  <p class="t-sub">18.9L/桶 · 满 2 桶免配送</p>
+                </div>
+                <div class="row" style="align-items:flex-end">
+                  <span class="price"><i>¥</i>20</span>
+                  <button class="add"><svg class="ic ic--14"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="g-row">
+              <div class="g-img"><svg class="ic ic--28"><use href="#i-barrel"/></svg></div>
+              <div class="g-info">
+                <div>
+                  <p class="t-title" style="font-size:14px">怡宝 纯净水</p>
+                  <p class="t-sub">18.9L/桶</p>
+                </div>
+                <div class="row" style="align-items:flex-end">
+                  <span class="price"><i>¥</i>18</span>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="t-sub num">1</span>
+                    <button class="add" style="background:#fff;border:1px solid #C7DBFB;color:#0F62D6"><svg class="ic ic--14"><use href="#i-plus"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="g-row">
+              <div class="g-img"><svg class="ic ic--28"><use href="#i-drop"/></svg></div>
+              <div class="g-info">
+                <div>
+                  <p class="t-title" style="font-size:14px">本地山泉 弱碱性</p>
+                  <p class="t-sub">15L/桶 · 无电梯 4 楼以上 +1 元</p>
+                </div>
+                <div class="row" style="align-items:flex-end">
+                  <span class="price"><i>¥</i>15</span>
+                  <button class="add"><svg class="ic ic--14"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="g-row">
+              <div class="g-img" style="background:#E4F5F2;color:#0E9384"><svg class="ic ic--28"><use href="#i-ticket"/></svg></div>
+              <div class="g-info">
+                <div>
+                  <p class="t-title" style="font-size:14px">水票 10 送 1</p>
+                  <p class="t-sub">11 桶 · 有效期 180 天</p>
+                </div>
+                <div class="row" style="align-items:flex-end">
+                  <span class="price"><i>¥</i>210</span>
+                  <button class="add"><svg class="ic ic--14"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="g-row">
+              <div class="g-img"><svg class="ic ic--28"><use href="#i-box"/></svg></div>
+              <div class="g-info">
+                <div>
+                  <p class="t-title" style="font-size:14px">新桶押金</p>
+                  <p class="t-sub">首单必选 · 退桶全额返还</p>
+                </div>
+                <div class="row" style="align-items:flex-end">
+                  <span class="price"><i>¥</i>30</span>
+                  <button class="add"><svg class="ic ic--14"><use href="#i-plus"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cartbar">
+          <div style="position:relative;color:#fff">
+            <svg class="ic ic--28"><use href="#i-cart"/></svg>
+            <span style="position:absolute;top:-4px;right:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#D92D20;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:500">3</span>
+          </div>
+          <div class="cartbar__b">
+            <b class="num">¥76</b>
+            <span>已减 5 元 · 满 2 桶免配送</span>
+          </div>
+          <button class="btn btn--primary" style="margin-left:auto">去结算</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 3 确认订单 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>03 确认订单</b><span>押桶与空桶回收显性化</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb">
+          <svg class="ic ic--24" style="color:#334155"><use href="#i-back"/></svg>
+          <span class="navb__t">确认订单</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="scr" style="padding-bottom:8px">
+          <div class="stack stack--tight">
+            <div class="card card--pad">
+              <div class="row" style="align-items:flex-start">
+                <div style="min-width:0">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <p class="t-title">王女士</p><span class="t-sub num">138****6620</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap">
+                    <span class="t-body" style="font-size:13px">阳光花园 8 栋 502</span>
+                    <span class="tag tag--gray">5 楼</span>
+                    <span class="tag tag--warn">无电梯 +1 元/桶</span>
+                  </div>
+                </div>
+                <svg class="ic ic--16" style="color:#94A3B8;margin-top:4px"><use href="#i-chev"/></svg>
+              </div>
+            </div>
+
+            <div class="card card--pad">
+              <div class="line-item">
+                <div class="thumb"><svg class="ic"><use href="#i-barrel"/></svg></div>
+                <div style="flex:1;min-width:0">
+                  <p class="t-body" style="font-size:13px;color:#0F172A">农夫山泉 天然水 18.9L</p>
+                  <p class="t-cap" style="margin-top:2px">× 4 桶 · 满 2 桶免配送</p>
+                </div>
+                <span class="price" style="font-size:14px"><i>¥</i>80</span>
+              </div>
+              <div class="divider" style="margin:10px 0 0"></div>
+              <div class="row" style="margin-top:10px">
+                <span class="t-sub">商品 ¥60 + 上楼费 ¥2 − 优惠 ¥5</span>
+                <span class="num" style="font-size:13px;font-weight:500;color:#0F172A">¥57.00</span>
+              </div>
+            </div>
+
+            <div style="background:#E4F5F2;border:1px solid #C9E9E3;border-radius:16px;padding:14px">
+              <div class="row">
+                <span style="display:flex;align-items:center;gap:6px;color:#0B6B60;font-size:13px;font-weight:500"><svg class="ic ic--16"><use href="#i-barrel"/></svg>空桶回收</span>
+                <span class="tag tag--acc">必选</span>
+              </div>
+              <p style="font-size:12px;line-height:1.7;color:#0B6B60;margin-top:6px">可交回旧桶 <b style="font-weight:600">2 个</b>，押金 ¥60 签收后退回；新桶 1 个另押 ¥30。</p>
+            </div>
+
+            <div class="card card--pad">
+              <div class="row">
+                <p class="t-title" style="font-size:14px">配送时段</p>
+                <span class="t-cap" style="color:#0F62D6">今天可送</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <span class="chip chip--on">今天 14–16</span>
+                <span class="chip">今天 18–20</span>
+                <span class="chip">明天 08–10</span>
+              </div>
+              <div class="divider" style="margin:14px 0 2px"></div>
+              <p class="t-title" style="font-size:14px;margin-bottom:2px">支付方式</p>
+              <div class="pay-row">
+                <span style="width:22px;height:22px;border-radius:6px;background:#15803D;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600">微</span>
+                <div><p style="font-size:13px;color:#0F172A">微信支付</p><p class="t-cap">推荐</p></div>
+                <span class="radio on"></span>
+              </div>
+              <div class="pay-row">
+                <span style="width:22px;height:22px;border-radius:6px;background:#EAF2FE;display:flex;align-items:center;justify-content:center;color:#0F62D6"><svg class="ic ic--14"><use href="#i-store"/></svg></span>
+                <div><p style="font-size:13px;color:#0F172A">余额支付</p><p class="t-cap num">可用 ¥86.50</p></div>
+                <span class="radio"></span>
+              </div>
+              <div class="pay-row" style="border:0">
+                <span style="width:22px;height:22px;border-radius:6px;background:#E4F5F2;display:flex;align-items:center;justify-content:center;color:#0E9384"><svg class="ic ic--14"><use href="#i-ticket"/></svg></span>
+                <div><p style="font-size:13px;color:#0F172A">水票抵扣</p><p class="t-cap">可用 3 张</p></div>
+                <span class="radio"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="paybar">
+          <div style="flex:1;min-width:0">
+            <p class="t-cap">合计</p>
+            <p class="price" style="font-size:18px;line-height:1.2"><i>¥</i>57.00</p>
+          </div>
+          <button class="btn btn--primary" style="min-width:132px">提交订单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 4 履约跟踪 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>04 订单跟踪</b><span>状态 + 配送员 + 时间轴 + 空桶核销</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb" style="background:#EAF2FE">
+          <svg class="ic ic--24" style="color:#334155"><use href="#i-back"/></svg>
+          <span class="navb__t">订单详情</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="status-h">
+          <div class="row">
+            <b>配送中</b>
+            <span class="tag tag--primary" style="background:#fff">15:20 前送达</span>
+          </div>
+          <p style="font-size:13px;color:#334155;margin-top:6px">李师傅已取货，正在前往阳光花园小区</p>
+          <div class="steps" style="margin-top:14px"><s class="on"></s><s class="on"></s><s class="on"></s><s></s></div>
+          <div class="row" style="margin-top:6px">
+            <span class="t-cap" style="color:#64748B">已支付</span>
+            <span class="t-cap" style="color:#64748B">已接单</span>
+            <span class="t-cap" style="color:#64748B">配送中</span>
+            <span class="t-cap" style="color:#94A3B8">已送达</span>
+          </div>
+        </div>
+        <div class="scr" style="padding-top:12px">
+          <div class="stack stack--tight">
+            <div class="card card--pad">
+              <div class="courier">
+                <div class="avatar"><svg class="ic"><use href="#i-user"/></svg></div>
+                <div style="flex:1;min-width:0">
+                  <p class="t-title" style="font-size:14px">李师傅</p>
+                  <p class="t-sub num">158****2266 · 本月配送 126 单</p>
+                </div>
+                <button class="iconbtn"><svg class="ic"><use href="#i-phone"/></svg></button>
+              </div>
+            </div>
+
+            <div class="card card--pad">
+              <p class="t-title" style="font-size:14px;margin-bottom:14px">履约进度</p>
+              <ul class="tl">
+                <li class="tl__i done"><span class="tl__d"></span><p class="tl__t">已下单 · 已支付</p><p class="tl__s">11-23 08:30 · 微信支付 ¥39.00</p></li>
+                <li class="tl__i done"><span class="tl__d"></span><p class="tl__t">商家已接单</p><p class="tl__s">11-23 08:42 · 阳光花园水站</p></li>
+                <li class="tl__i done"><span class="tl__d"></span><p class="tl__t">已指派李师傅</p><p class="tl__s">11-23 09:10 · 手动指派</p></li>
+                <li class="tl__i now"><span class="tl__d"></span><p class="tl__t">配送中</p><p class="tl__s">11-23 09:35 · 预计 15:20 送达</p></li>
+                <li class="tl__i"><span class="tl__d"></span><p class="tl__t">已送达并回收空桶</p><p class="tl__s">待签收</p></li>
+              </ul>
+            </div>
+
+            <div class="card card--pad">
+              <div class="row" style="margin-bottom:12px">
+                <p class="t-title" style="font-size:14px">空桶核销</p>
+                <span class="tag tag--acc">签收时确认</span>
+              </div>
+              <div class="barrel-grid">
+                <div><b>2</b><span>应收空桶</span></div>
+                <div><b style="color:#0F62D6">2</b><span>已预付押金</span></div>
+                <div><b>0</b><span>欠桶</span></div>
+              </div>
+              <div class="divider" style="margin:12px 0"></div>
+              <p class="t-sub">签收时请当面交回 2 个空桶，配送员确认后押金 ¥60 原路退回。</p>
+            </div>
+          </div>
+        </div>
+        <div class="paybar" style="border-top:1px solid #E6EBF2">
+          <button class="btn btn--ghost" style="flex:1">申请售后</button>
+          <button class="btn btn--primary" style="flex:1">联系配送员</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 5 我的 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>05 我的</b><span>余额/水票/押桶并列，资产可点</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb" style="background:#EAF2FE">
+          <span class="navb__t">我的</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="me-h" style="margin-top:-44px;padding-top:52px">
+          <div class="me-av"><svg class="ic ic--28"><use href="#i-user"/></svg></div>
+          <div style="flex:1;min-width:0">
+            <p class="t-title" style="font-size:17px;font-weight:600">王女士</p>
+            <p class="t-sub num" style="margin-top:2px">138****6620 · 阳光花园小区</p>
+          </div>
+          <svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg>
+        </div>
+        <div class="scr" style="padding-top:12px">
+          <div class="stack">
+            <div class="card card--pad" style="margin-top:-28px;position:relative;z-index:2">
+              <div class="asset">
+                <div class="asset__i"><b class="num">86.5</b><span>余额 ¥</span></div>
+                <div class="asset__i"><b class="num">3</b><span>水票 张</span></div>
+                <div class="asset__i"><b class="num">2</b><span>押桶 个</span></div>
+              </div>
+            </div>
+
+            <div class="card card--pad">
+              <div class="row" style="margin-bottom:14px">
+                <p class="t-title" style="font-size:14px">我的订单</p>
+                <span class="t-sub">全部</span>
+              </div>
+              <div class="ord4">
+                <a href="#"><svg class="ic ic--24" style="color:#64748B"><use href="#i-doc"/></svg>待付款</a>
+                <a href="#"><svg class="ic ic--24" style="color:#64748B"><use href="#i-clock"/></svg>待配送</a>
+                <a href="#"><svg class="ic ic--24" style="color:#0F62D6"><use href="#i-truck"/></svg>配送中</a>
+                <a href="#"><svg class="ic ic--24" style="color:#64748B"><use href="#i-box"/></svg>已完成</a>
+              </div>
+            </div>
+
+            <div class="card card--pad" style="padding-top:2px;padding-bottom:2px">
+              <div class="list-i"><svg class="ic"><use href="#i-pin"/></svg><b>收货地址</b><span class="t-sub">3 个</span><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+              <div class="list-i"><svg class="ic"><use href="#i-ticket"/></svg><b>我的水票</b><span class="t-sub">3 张可用</span><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+              <div class="list-i"><svg class="ic"><use href="#i-percent"/></svg><b>优惠券</b><span class="tag tag--danger">2 张将过期</span><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+              <div class="list-i"><svg class="ic"><use href="#i-doc"/></svg><b>发票管理</b><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+              <div class="list-i"><svg class="ic"><use href="#i-headset"/></svg><b>联系客服</b><span class="t-sub num">400-820-6611</span><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+              <div class="list-i"><svg class="ic"><use href="#i-shield"/></svg><b>账号与安全</b><svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+        </div>
+        <div class="tabb">
+          <a><svg class="ic ic--24"><use href="#i-home"/></svg><span>首页</span></a>
+          <a><svg class="ic ic--24"><use href="#i-list"/></svg><span>订单</span></a>
+          <a class="on"><svg class="ic ic--24"><use href="#i-user"/></svg><span>我的</span></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 6 收货地址 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>06 收货地址</b><span>默认地址 + 超区校验，卡片内可设为默认 / 编辑 / 删除</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb">
+          <svg class="ic ic--24" style="color:#334155"><use href="#i-back"/></svg>
+          <span class="navb__t">收货地址</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="scr">
+          <div class="stack stack--tight" style="padding-top:12px">
+
+            <div class="card addr">
+              <div class="addr__hd">
+                <span class="addr__name">王女士</span>
+                <span class="addr__phone">138****6620</span>
+                <span class="tag tag--primary" style="margin-left:auto">默认</span>
+              </div>
+              <p class="addr__txt">阳光花园小区 8 栋 2 单元 502</p>
+              <div class="addr__tags">
+                <span class="tag tag--gray">5 楼</span>
+                <span class="tag tag--warn">无电梯 +1 元/桶</span>
+                <span class="tag tag--acc">家</span>
+              </div>
+              <div class="addr__foot">
+                <span style="margin-left:auto;display:flex;align-items:center;gap:12px">
+                  <span class="addr__act">编辑</span>
+                  <span class="addr__sep"></span>
+                  <span class="addr__act addr__act--danger">删除</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="card addr">
+              <div class="addr__hd">
+                <span class="addr__name">李先生</span>
+                <span class="addr__phone">139****3320</span>
+              </div>
+              <p class="addr__txt">高新科技产业园 A 座 1208 室（前台代收）</p>
+              <div class="addr__tags">
+                <span class="tag tag--gray">12 楼</span>
+                <span class="tag tag--gray">有电梯</span>
+                <span class="tag tag--primary">公司</span>
+              </div>
+              <div class="addr__foot">
+                <span class="addr__set">设为默认</span>
+                <span style="margin-left:auto;display:flex;align-items:center;gap:12px">
+                  <span class="addr__act">编辑</span>
+                  <span class="addr__sep"></span>
+                  <span class="addr__act addr__act--danger">删除</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="card addr">
+              <div class="addr__hd">
+                <span class="addr__name">张阿姨</span>
+                <span class="addr__phone">137****8899</span>
+              </div>
+              <p class="addr__txt">翠湖天地二期 5 栋 301</p>
+              <div class="addr__tags">
+                <span class="tag tag--gray">3 楼</span>
+                <span class="tag tag--gray">有电梯</span>
+                <span class="tag tag--primary">父母家</span>
+              </div>
+              <div class="hint hint--warn" style="margin-top:10px">
+                <svg class="ic ic--14" style="margin-top:2px;color:#B45309"><use href="#i-pin"/></svg>
+                <span>该地址不在「阳光花园水站」配送范围内，下单前需切换网点</span>
+              </div>
+              <div class="addr__foot">
+                <span class="addr__blocked">超出配送范围，不可设为默认</span>
+                <span style="margin-left:auto;display:flex;align-items:center;gap:12px">
+                  <span class="addr__act">编辑</span>
+                  <span class="addr__sep"></span>
+                  <span class="addr__act addr__act--danger">删除</span>
+                </span>
+              </div>
+            </div>
+
+            <p class="t-cap" style="text-align:center;padding:2px 0 4px">最多保存 20 个地址，默认地址下单时优先使用</p>
+          </div>
+        </div>
+        <div class="footbar">
+          <button class="btn btn--primary btn--block">
+            <svg class="ic ic--20"><use href="#i-plus"/></svg>新增收货地址
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 7 新增地址 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>07 新增地址</b><span>新增与编辑共用同一套表单；楼层电梯结构化录入，直接决定上楼费</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb">
+          <svg class="ic ic--24" style="color:#334155"><use href="#i-back"/></svg>
+          <span class="navb__t">新增收货地址</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="scr">
+          <div class="stack stack--tight" style="padding-top:12px">
+
+            <div class="card card--pad" style="padding-top:2px;padding-bottom:2px">
+              <div class="fld">
+                <span class="fld__k">收货人</span>
+                <span class="fld__v">王女士</span>
+              </div>
+              <div class="fld">
+                <span class="fld__k">手机号</span>
+                <span class="fld__v">138 0000 6620</span>
+              </div>
+              <div class="fld">
+                <span class="fld__k">所在地区</span>
+                <span class="fld__v">江苏省 苏州市 工业园区</span>
+                <svg class="ic ic--16" style="color:#94A3B8"><use href="#i-chev"/></svg>
+              </div>
+              <div class="fld fld--stack">
+                <span class="fld__k" style="display:block;width:auto">详细地址</span>
+                <p class="fld__ta">阳光花园小区 8 栋 2 单元 502</p>
+              </div>
+            </div>
+
+            <div class="card card--pad">
+              <div class="row">
+                <span style="font-size:14px;color:var(--n700)">楼层与电梯</span>
+                <span class="t-cap">影响上楼费</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+                <span class="chip chip--on" style="width:74px">5 楼</span>
+                <div class="seg" style="flex:1">
+                  <div class="seg__i">有电梯</div>
+                  <div class="seg__i seg__i--on">无电梯</div>
+                </div>
+              </div>
+              <div class="hint hint--warn" style="margin-top:10px">
+                <svg class="ic ic--14" style="margin-top:2px;color:#B45309"><use href="#i-bell"/></svg>
+                <span>4 楼以上无电梯，每桶加 1 元（本单 +4 元）</span>
+              </div>
+            </div>
+
+            <div class="card card--pad">
+              <span style="font-size:14px;color:var(--n700)">地址标签</span>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <span class="chip chip--sm chip--on">家</span>
+                <span class="chip chip--sm">公司</span>
+                <span class="chip chip--sm">学校</span>
+                <span class="chip chip--sm">+ 自定义</span>
+              </div>
+              <div class="divider"></div>
+              <div class="row">
+                <div style="min-width:0">
+                  <p style="font-size:14px;color:var(--n900)">设为默认地址</p>
+                  <p class="t-cap" style="margin-top:2px">下单时优先使用，仅可设置一个</p>
+                </div>
+                <span class="swt on"></span>
+              </div>
+            </div>
+
+            <div class="hint hint--ok" style="margin-bottom:2px">
+              <svg class="ic ic--14" style="margin-top:2px;color:#0E9384"><use href="#i-pin"/></svg>
+              <span>该地址在「阳光花园水站」配送范围内 · 预计 30 分钟送达</span>
+            </div>
+          </div>
+        </div>
+        <div class="footbar">
+          <button class="btn btn--primary btn--block">保存地址</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 8 商家工作台 ============ -->
+    <div class="frame">
+      <div class="frame__cap"><b>08 商家工作台</b><span>待办优先，模块九宫格</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="sb__ic"><svg width="17" height="12" style="color:#0F172A"><use href="#i-sig"/></svg><svg width="17" height="13" style="color:#0F172A"><use href="#i-wifi"/></svg><svg width="25" height="12" style="color:#0F172A"><use href="#i-bat"/></svg></span></div>
+        <div class="navb">
+          <span class="navb__t">工作台</span>
+          <span class="tag tag--gray" style="margin-left:6px">阳光花园水站</span>
+          <span class="capsule"><span class="capsule__dots"><i></i><i></i><i></i></span><span class="capsule__line"></span><span class="capsule__ring"></span></span>
+        </div>
+        <div class="scr">
+          <div class="stack">
+            <div class="mkpi">
+              <div><b class="num">12</b><span>今日订单</span></div>
+              <div><b class="num">1,286</b><span>今日营收 ¥</span></div>
+              <div><b class="num" style="color:#D92D20">3</b><span>待接单</span></div>
+            </div>
+
+            <div>
+              <div class="row" style="margin-bottom:10px">
+                <p class="t-title" style="font-size:14px">待处理</p>
+                <span class="t-sub">全部订单</span>
+              </div>
+              <div class="stack" style="--s:10px">
+                <div class="todo">
+                  <div class="row">
+                    <span class="tag tag--warn">待接单 · 已等 8 分钟</span>
+                    <span class="t-cap num">QQ…101503</span>
+                  </div>
+                  <div class="row" style="margin-top:8px">
+                    <div style="min-width:0">
+                      <p class="t-body" style="font-size:13px;color:#0F172A">本地山泉 15L × 4 · 王女士</p>
+                      <p class="t-cap num" style="margin-top:2px">阳光花园 8 栋 502 · 5 楼无电梯</p>
+                    </div>
+                    <div style="text-align:right;flex:none">
+                      <p class="price" style="font-size:14px"><i>¥</i>62</p>
+                      <button class="btn btn--primary btn--sm" style="margin-top:4px">接单</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="todo">
+                  <div class="row">
+                    <span class="tag tag--primary">待指派配送员</span>
+                    <span class="t-cap num">QQ…094512</span>
+                  </div>
+                  <div class="row" style="margin-top:8px">
+                    <div style="min-width:0">
+                      <p class="t-body" style="font-size:13px;color:#0F172A">怡宝 18.9L × 3 · 周女士</p>
+                      <p class="t-cap num" style="margin-top:2px">今天 15:00–17:00 · 需回桶 3</p>
+                    </div>
+                    <button class="btn btn--soft btn--sm" style="flex:none">指派</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card card--pad">
+              <div class="row" style="margin-bottom:14px">
+                <p class="t-title" style="font-size:14px">经营模块</p>
+                <span class="t-sub">全部 12 项</span>
+              </div>
+              <div class="mod9">
+                <a href="#"><i><svg class="ic"><use href="#i-list"/></svg></i>订单</a>
+                <a href="#"><i><svg class="ic"><use href="#i-truck"/></svg></i>配送员</a>
+                <a href="#"><i><svg class="ic"><use href="#i-user"/></svg></i>客户</a>
+                <a href="#"><i><svg class="ic"><use href="#i-barrel"/></svg>        </i>商品</a>
+                <a href="#"><i><svg class="ic"><use href="#i-box"/></svg></i>水桶台账</a>
+                <a href="#"><i><svg class="ic"><use href="#i-gift"/></svg></i>营销</a>
+                <a href="#"><i><svg class="ic"><use href="#i-chart"/></svg></i>报表</a>
+                <a href="#"><i><svg class="ic"><use href="#i-store"/></svg><em>2</em></i>网点</a>
+                <a href="#"><i><svg class="ic"><use href="#i-key"/></svg></i>子账号</a>
+                <a href="#"><i><svg class="ic"><use href="#i-ticket"/></svg></i>套餐</a>
+                <a href="#"><i><svg class="ic"><use href="#i-bell"/></svg></i>通知</a>
+                <a href="#"><i><svg class="ic"><use href="#i-shield"/></svg></i>设置</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tabb">
+          <a class="on"><svg class="ic ic--24"><use href="#i-home"/></svg><span>工作台</span></a>
+          <a><svg class="ic ic--24"><use href="#i-list"/></svg><span>订单</span></a>
+          <a><svg class="ic ic--24"><use href="#i-barrel"/></svg><span>商品</span></a>
+          <a><svg class="ic ic--24"><use href="#i-user"/></svg><span>我的</span></a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sec__h"><span class="sec__n">05</span><h2>落地说明</h2></div>
+  <div class="tok">
+    <div class="panel">
+      <h3>与原型的差异 <span>共 9 处结构改动</span></h3>
+      <div class="list-i"><b>首页新增"进行中订单"卡</b><span class="t-sub">最高频诉求</span></div>
+      <div class="list-i"><b>删去累计送水/服务家庭数据条</b><span class="t-sub">对用户无决策价值</span></div>
+      <div class="list-i"><b>押桶与空桶回收独立成块</b><span class="t-sub">下单页 + 跟踪页各一处</span></div>
+      <div class="list-i"><b>tabbar 由 3 项 10px 改 3 项 11px</b><span class="t-sub">图标 24px 统一</span></div>
+      <div class="list-i"><b>商家端九宫格从彩底改中性底</b><span class="t-sub">12 个模块同权重</span></div>
+      <div class="list-i"><b>所有渐变按钮改实色</b><span class="t-sub">对比度 5.75:1</span></div>
+      <div class="list-i"><b>新增首页头部吸顶</b><span class="t-sub">透明 → 白色 → 显示社区名</span></div>
+      <div class="list-i"><b>新增收货地址簿</b><span class="t-sub">原型只在订单里写死地址</span></div>
+      <div class="list-i"><b>楼层与电梯结构化录入</b><span class="t-sub">不再手写在地址文本里</span></div>
+    </div>
+    <div class="panel">
+      <h3>迁移到 Taro <span>映射关系</span></h3>
+      <div style="font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:2;color:#334155">
+        --p → $color-primary<br>
+        --p-soft → $color-primary-soft<br>
+        .btn--primary → &lt;Button type="primary"&gt;<br>
+        .card → &lt;View class="card"&gt;<br>
+        .tag → &lt;Tag&gt; 组件<br>
+        .tabb → app.config.ts 的 tabBar<br>
+        1px 设计值 → 2rpx
+      </div>
+      <div class="divider"></div>
+      <p class="t-sub" style="line-height:1.8">图标已全部改为内联 SVG，不依赖 CDN —— 原型断网白屏的问题一并解决。切换成 Taro 时按 24×24 / 1.6 描边的同一规格重绘或换 iconfont 即可。</p>
+      <div class="divider"></div>
+      <p class="t-sub" style="line-height:1.8;color:#334155"><b style="color:#0F172A;font-weight:500">胶囊与安全区：</b>八屏均为自定义导航栏（<code style="font-family:ui-monospace,Menlo,monospace;font-size:11px">navigationStyle: "custom"</code>）。右上角胶囊是<strong style="color:#0F172A;font-weight:500">系统原生渲染</strong>，设计稿里画出来只作占位与对齐参考，内容不可自定义、不能替换成自己的按钮；标题与操作区必须避开它左侧约 95px。TabBar 已按真机留出 16px 底部安全区与 Home 指示条。</p>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>
+(function(){
+  var sc=document.getElementById('scr1'), tb=document.getElementById('tb1');
+  if(!sc||!tb) return;
+  function onScroll(){ tb.classList.toggle('is-stuck', sc.scrollTop>72); }
+  sc.addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
+})();
+</script>
+</body>
+</html>

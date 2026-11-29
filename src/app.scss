@@ -1,0 +1,32 @@
+page,
+:root {
+  --p: #0f62d6;
+  --p-dark: #0a55be;
+  --p-soft: #eaf2fe;
+  --p-line: #c7dbfb;
+  --acc: #0e9384;
+  --acc-soft: #e4f5f2;
+  --n900: #0f172a;
+  --n700: #334155;
+  --n500: #64748b;
+  --n400: #94a3b8;
+  --line: #e6ebf2;
+  --bg: #f4f6f9;
+  --ok: #15803d;
+  --warn: #b45309;
+  --danger: #d92d20;
+
+  box-sizing: border-box;
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  color: var(--n700);
+  font-size: 28rpx;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+view,
+text,
+image {
+  box-sizing: border-box;
+}

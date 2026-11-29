@@ -1,0 +1,13 @@
+// 设计稿基于 393px 宽，750rpx 换算系数
+@function r($px) {
+  @return ($px * 1.9084) * 1rpx;
+}
+
+$p: #0f62d6;
+$p-dark: #0a55be;
+$p-soft: #eaf2fe;
+$line: #e6ebf2;
+$n900: #0f172a;
+$n700: #334155;
+$n500: #64748b;
+$n400: #94a3b8;

@@ -1,0 +1,46 @@
+{
+  "name": "mini-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "空的小程序工程（Taro + Vue3 + TypeScript）",
+  "templateInfo": {
+    "name": "vue3-ts",
+    "typescript": true,
+    "css": "sass",
+    "framework": "vue3"
+  },
+  "scripts": {
+    "build:weapp": "taro build --type weapp",
+    "build:h5": "taro build --type h5",
+    "dev:weapp": "npm run build:weapp -- --watch",
+    "dev:h5": "npm run build:h5 -- --watch"
+  },
+  "browserslist": [
+    "last 3 versions",
+    "Android >= 4.1",
+    "ios >= 8"
+  ],
+  "dependencies": {
+    "@babel/runtime": "^7.24.4",
+    "@tarojs/components": "4.3.3",
+    "@tarojs/helper": "4.3.3",
+    "@tarojs/plugin-framework-vue3": "4.3.3",
+    "@tarojs/plugin-platform-h5": "4.3.3",
+    "@tarojs/plugin-platform-weapp": "4.3.3",
+    "@tarojs/runtime": "4.3.3",
+    "@tarojs/shared": "4.3.3",
+    "@tarojs/taro": "4.3.3",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.24.4",
+    "@tarojs/cli": "4.3.3",
+    "@tarojs/webpack5-runner": "4.3.3",
+    "@types/webpack-env": "^1.18.4",
+    "@vue/babel-plugin-jsx": "^1.4.0",
+    "babel-preset-taro": "4.3.3",
+    "sass": "^1.77.0",
+    "typescript": "^5.4.5",
+    "webpack": "^5.91.0"
+  }
+}

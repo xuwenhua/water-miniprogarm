@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-touch-fullscreen" content="yes" />
+    <meta name="format-detection" content="telephone=no,address=no" />
+    <title>水到家</title>
+    <script>
+      // H5 端 rem 基准：设计稿 750 → 1rem = 40px（仅影响 H5，小程序用原生 rpx）
+      (function () {
+        var doc = document.documentElement
+        function setRoot() {
+          doc.style.setProperty('font-size', (doc.clientWidth / 750) * 40 + 'px', 'important')
+        }
+        setRoot()
+        window.addEventListener('resize', setRoot)
+        window.addEventListener('load', function () {
+          setRoot()
+          setTimeout(setRoot, 160)
+        })
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
