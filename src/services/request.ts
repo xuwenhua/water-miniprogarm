@@ -60,8 +60,13 @@ export async function request<T>(path: string, options: ReqOptions = {}): Promis
     'Content-Type': 'application/json',
   }
   const token = Taro.getStorageSync(TOKEN_KEY)
-  // 文档只要求「携带 token（常规为 Authorization）」，这里按裸 token 传，若网关要 Bearer 前缀改这一行
-  if (token) header.Authorization = token
+  // 网关只认名为 token 的请求头（联调环境实测：Authorization 无论裸 token 还是 Bearer 都返回 401）
+  if (token) header.token = token
+
+  // 演示会话（H5 预览 / 非微信环境）没有真实 token，不打后端，按未登录处理且不弹提示
+  if (typeof token === 'string' && token.startsWith('demo_')) {
+    throw new ApiError(401, '演示会话未连接后端')
+  }
 
   const url =
     BASE_URL + API_PREFIX + path + (method === 'GET' ? buildQuery(data) : '')

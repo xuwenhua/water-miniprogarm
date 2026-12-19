@@ -99,7 +99,7 @@
               :color="isLogin ? '#1677FF' : '#CBD5E1'"
               :stroke="1.7"
             />
-            <view v-if="item.badge && isLogin" class="orders__badge"><text>{{ item.badge }}</text></view>
+            <view v-if="isLogin && badgeOf(item.key)" class="orders__badge"><text>{{ badgeOf(item.key) }}</text></view>
           </view>
           <text :class="{ 'orders__txt--guest': !isLogin }">{{ item.label }}</text>
         </view>
@@ -121,6 +121,11 @@
       </view>
     </view>
 
+    <!-- 退出登录：仅登录态显示，独立按钮不藏在编辑资料里 -->
+    <view v-if="isLogin" class="logout" hover-class="logout--tap" @tap="confirmLogout">
+      <text>退出登录</text>
+    </view>
+
     <!-- 登录面板（无遮罩，底部上滑） -->
     <view v-if="showLogin" class="login">
       <view class="login__body">
@@ -135,14 +140,6 @@
         <view class="login__btn login__btn--wechat" hover-class="login__btn--tap" @tap="doWechatLogin">
           <text>{{ logging ? '登录中…' : '微信一键登录' }}</text>
         </view>
-        <button
-          class="login__btn login__btn--plain login__btn--native"
-          open-type="getPhoneNumber"
-          @getphonenumber="onGetPhoneNumber"
-        >
-          使用手机号登录
-        </button>
-
         <view class="login__agree" @tap="agreed = !agreed">
           <view class="login__check" :class="{ 'login__check--on': agreed }">
             <AppIcon v-if="agreed" name="check" :size="12" color="#FFFFFF" :stroke="2.4" />
@@ -201,14 +198,6 @@
             placeholder="请输入手机号"
             placeholder-class="efld__ph"
           />
-          <!-- 微信唯一合法的手机号授权方式，普通 tap 拿不到 -->
-          <button
-            class="efld__btn"
-            open-type="getPhoneNumber"
-            @getphonenumber="onGetPhone"
-          >
-            微信获取
-          </button>
         </view>
 
         <text class="edit__tip">手机号用于接收送水与签收通知，仅本品牌可见，不对外展示</text>
@@ -233,16 +222,25 @@ import AppIcon from '../../components/AppIcon.vue'
 import TabBar from '../../components/TabBar.vue'
 import { getNavLayout } from '../../utils/layout'
 import { brandHotline, brandName, loadBrand } from '../../services/brand'
-import { bindProfile, getCurrentUser, getMyTickets, type BindProfilePayload } from '../../services/api'
-import { COUPONS, DEPOSIT, WALLET, expired, ticketRemain } from '../../mock/account'
+import {
+  bindProfile,
+  getCurrentUser,
+  getLatestOrder,
+  getMyCoupons,
+  getMyOrders,
+  getMyTickets,
+  getRechargeAccount,
+  type BindProfilePayload,
+} from '../../services/api'
 import {
   clearAuth,
+  ensureSession,
   exchangeToken,
   getWxCode,
-  readToken,
   readUser,
   type AuthUser,
 } from '../../services/auth'
+import { toLocalTime } from '../../utils/format'
 
 const { statusBarHeight, headerHeight } = getNavLayout()
 
@@ -282,28 +280,27 @@ const user = reactive<AuthUser>({
   community: '',
 })
 
+/** 四个资产数字都来自后端，接口回来前先占位 */
 const assets = reactive({
-  balance: WALLET.balance.toFixed(2),
-  tickets: ticketRemain(),
-  barrels: DEPOSIT.count,
-  coupons: COUPONS.filter((c) => !c.used && !expired(c.expire)).length,
+  balance: '—',
+  tickets: '—',
+  barrels: '—',
+  coupons: '—',
 })
-
-/** 资产子页面会改 mock（如充值），回到本页时同步一次，避免数字对不上 */
-function syncAssets() {
-  assets.balance = WALLET.balance.toFixed(2)
-  assets.tickets = ticketRemain()
-  assets.barrels = DEPOSIT.count
-  assets.coupons = COUPONS.filter((c) => !c.used && !expired(c.expire)).length
-}
 
 /**
  * 服务端真实资料与资产。
- * 资料以 currentUser 为准（换设备也能拿到昵称 / 头像 / 手机号），
- * 水票数取 myTickets 的可用总次数。任一接口失败就保留本地值。
+ * 资料以 currentUser 为准（换设备也能拿到昵称 / 头像 / 手机号）；
+ * 余额 / 押桶 / 券数 / 水票数各取对应接口，任一接口失败就保留占位符。
  */
 async function syncRemote() {
-  const [info, tickets] = await Promise.all([getCurrentUser(), getMyTickets()])
+  const [info, tickets, account, coupons, latest] = await Promise.all([
+    getCurrentUser(),
+    getMyTickets(),
+    getRechargeAccount(),
+    getMyCoupons('0'),
+    getLatestOrder(),
+  ])
   if (info) {
     if (info.nickName) user.name = info.nickName
     if (info.phone) {
@@ -311,17 +308,48 @@ async function syncRemote() {
       user.phone = maskPhone(info.phone)
     }
     if (info.avatarUrl) user.avatarUrl = info.avatarUrl
-    persistUser()
   }
-  if (tickets) assets.tickets = String(tickets.availableTimes ?? assets.tickets)
+  // currentUser 不返回会员等级、最近送水、社区网点，后两项用最近一笔订单补
+  if (latest) {
+    user.lastDelivery = toLocalTime(latest.createTime)
+    user.community = latest.pointName
+  }
+  persistUser()
+
+  if (tickets) assets.tickets = String(tickets.availableTimes ?? 0)
+  if (account) {
+    assets.balance = Number(account.totalAccountAmountBalance).toFixed(2)
+    assets.barrels = String(account.currentBucketNum)
+  }
+  if (coupons) assets.coupons = String(coupons.length)
+
+  loadOrderCounts()
 }
 
 const ORDER_ENTRIES = [
-  { key: 'unpaid', label: '待支付', icon: 'doc', badge: '' },
-  { key: 'delivering', label: '配送中', icon: 'truck', badge: '1' },
-  { key: 'pickup', label: '待自取', icon: 'store', badge: '' },
-  { key: 'aftersale', label: '售后', icon: 'headset', badge: '' },
+  { key: 'unpaid', label: '待支付', icon: 'doc' },
+  { key: 'delivering', label: '配送中', icon: 'truck' },
+  { key: 'pickup', label: '待自取', icon: 'store' },
+  { key: 'aftersale', label: '售后', icon: 'headset' },
 ] as const
+
+/** 订单角标：后端没有计数接口，用 pageSize=1 的列表查询取 total */
+const counts = reactive<Record<string, number>>({ unpaid: 0, delivering: 0, pickup: 0, aftersale: 0 })
+
+async function loadOrderCounts() {
+  const [unpaid, delivering, pickup, refund] = await Promise.all([
+    getMyOrders({ state: '0', pageSize: 1 }),
+    getMyOrders({ tab: 'delivering', pageSize: 1 }),
+    getMyOrders({ tab: 'pickup', pageSize: 1 }),
+    getMyOrders({ tab: 'refund', pageSize: 1 }),
+  ])
+  counts.unpaid = unpaid?.total || 0
+  counts.delivering = delivering?.total || 0
+  counts.pickup = pickup?.total || 0
+  counts.aftersale = refund?.total || 0
+}
+
+const badgeOf = (key: string) => (counts[key] > 0 ? String(counts[key]) : '')
 
 const MENU = [
   { key: 'ledger', label: '水票台账', icon: 'ticket', color: '#F59E0B', needLogin: true },
@@ -470,38 +498,6 @@ async function saveEdit() {
   }
 }
 
-/**
- * 微信手机号授权（编辑资料内）。
- * 回调只给 code，必须由后端换取手机号；这里把 code 作为 phoneCode 交给 bindProfile，
- * 后端支持时直接落库并返回手机号，未支持则提示手动填写。
- */
-async function onGetPhone(e: any) {
-  const code = e?.detail?.code
-  if (!code) {
-    Taro.showToast({ title: '已取消手机号授权', icon: 'none' })
-    return
-  }
-  Taro.showLoading({ title: '获取中', mask: true })
-  try {
-    const info = await bindProfile({ phoneCode: code })
-    if (info?.phone) {
-      user.phoneRaw = info.phone
-      user.phone = maskPhone(info.phone)
-      editPhone.value = info.phone
-      if (info.nickName) user.name = info.nickName
-      if (info.avatarUrl) user.avatarUrl = info.avatarUrl
-      persistUser()
-      Taro.showToast({ title: '手机号已更新', icon: 'success' })
-    } else {
-      Taro.showToast({ title: '微信号码未换回，请手动填写', icon: 'none' })
-    }
-  } catch (err) {
-    // 失败信息由 request 层统一 toast
-  } finally {
-    Taro.hideLoading()
-  }
-}
-
 function confirmLogout() {
   Taro.showModal({
     title: '退出登录',
@@ -513,6 +509,22 @@ function confirmLogout() {
     .then((res) => {
       if (!res.confirm) return
       clearAuth()
+      // 清掉内存里的资料与编辑态，否则退出后弹层还残留上一个账号的昵称 / 手机号
+      Object.assign(user, {
+        id: '',
+        name: '',
+        phone: '',
+        phoneRaw: '',
+        avatarUrl: '',
+        member: '',
+        lastDelivery: '',
+        community: '',
+      })
+      editName.value = ''
+      editPhone.value = ''
+      editAvatar.value = ''
+      avatarChanged.value = false
+      showEdit.value = false
       isLogin.value = false
       Taro.showToast({ title: '已退出登录', icon: 'none' })
     })
@@ -559,30 +571,35 @@ function onMenu(key: string) {
   Taro.navigateTo({ url })
 }
 
-/** 启动时用本地 token 恢复登录态，避免每次冷启动都要重新授权 */
-useDidShow(() => {
-  syncAssets()
-  const token = readToken()
-  const cached = readUser()
-  if (token && cached) {
-    Object.assign(user, cached)
-    isLogin.value = true
-    // 本地缓存先兜住首屏，再用服务端资料覆盖
-    syncRemote()
+/**
+ * 每次回到本页都确认登录态：有 token 直接用，没有就静默登录（见 services/auth.ts）。
+ * 用户主动退出过就停在未登录态，等他在登录面板里重新登录。
+ */
+useDidShow(async () => {
+  const ok = await ensureSession()
+  if (!ok) {
+    isLogin.value = false
+    return
   }
+  const cached = readUser()
+  if (cached) Object.assign(user, cached)
+  isLogin.value = true
+  // 本地缓存先兜住首屏，再用服务端资料覆盖
+  syncRemote()
 })
 
-async function finishLogin(phoneCode?: string) {
+async function finishLogin() {
   logging.value = true
   Taro.showLoading({ title: '登录中', mask: true })
   try {
-    // ① 拿一次性 code ② 交后端换 token（当前为本地演示，见 services/auth.ts）
+    // ① 拿一次性 code ② 交后端换 token
     const code = await getWxCode()
-    const res = await exchangeToken({ code, phoneCode })
+    const res = await exchangeToken({ code })
     Object.assign(user, res.user)
     isLogin.value = true
     showLogin.value = false
     Taro.showToast({ title: '登录成功', icon: 'success' })
+    syncRemote()
   } catch (e: any) {
     Taro.showToast({ title: e?.message || '登录失败，请重试', icon: 'none' })
   } finally {
@@ -598,26 +615,6 @@ async function doWechatLogin() {
     return
   }
   await finishLogin()
-}
-
-/**
- * 手机号一键登录。
- * open-type="getPhoneNumber" 由微信弹出授权，回调 detail.code 交给后端换手机号；
- * 个人主体小程序无此权限，会走下面的失败分支。
- */
-async function onGetPhoneNumber(e: any) {
-  const detail = e?.detail || {}
-  const denied = !detail.code && !detail.encryptedData
-  if (denied) {
-    Taro.showToast({ title: '已取消手机号授权', icon: 'none' })
-    return
-  }
-  if (logging.value) return
-  if (!agreed.value) {
-    Taro.showToast({ title: '请先阅读并同意协议', icon: 'none' })
-    return
-  }
-  await finishLogin(detail.code)
 }
 </script>
 
@@ -907,6 +904,26 @@ async function onGetPhoneNumber(e: any) {
   }
 }
 
+/* ---------- 退出登录按钮 ---------- */
+.logout {
+  margin: r(12);
+  height: r(48);
+  border-radius: r(16);
+  background: #ffffff;
+  box-shadow: 0 r(1) r(2) rgba(15, 23, 42, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: r(15);
+  font-weight: 500;
+  /* 与退出确认弹层的 confirmColor 保持一致 */
+  color: #d92d20;
+
+  &--tap {
+    opacity: 0.7;
+  }
+}
+
 /* ---------- 登录面板 ---------- */
 .login {
   position: fixed;
@@ -978,7 +995,7 @@ async function onGetPhoneNumber(e: any) {
     }
 
     &--plain {
-      margin-top: r(10);
+      margin-top: r(16);
       background: #ffffff;
       color: var(--n700);
       border: 1rpx solid var(--line);
@@ -990,7 +1007,10 @@ async function onGetPhoneNumber(e: any) {
 
     /* 原生 button 需要抹掉默认边框、字号与内边距 */
     &--native {
-      margin: 0;
+      /* 只清水平外边距：这里写 margin: 0 会把上面 --plain 的上间距一并覆盖，
+         两个按钮就贴在一起（之前就是这样） */
+      margin-left: 0;
+      margin-right: 0;
       padding: 0;
       width: 100%;
       line-height: normal;

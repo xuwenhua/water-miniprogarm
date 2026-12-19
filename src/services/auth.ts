@@ -5,6 +5,7 @@ import { login as loginApi, type UserInfo } from './api'
 const TOKEN_KEY = 'qq_token'
 const USER_KEY = 'qq_user'
 const CODE_KEY = 'qq_last_code'
+const LOGOUT_KEY = 'qq_logged_out'
 
 export interface AuthUser {
   id: string
@@ -86,7 +87,7 @@ function toAuthUser(u: UserInfo): AuthUser {
  * H5 / 非微信环境拿不到真实 code（getWxCode 返回 mock_ 前缀），走本地演示，
  * 否则预览环境永远登录不了。
  */
-export async function exchangeToken(payload: LoginPayload): Promise<LoginResult> {
+export async function exchangeToken(payload: LoginPayload, silent = false): Promise<LoginResult> {
   if (!payload.code) throw new Error('缺少登录凭证')
 
   Taro.setStorageSync(CODE_KEY, payload.code)
@@ -96,10 +97,12 @@ export async function exchangeToken(payload: LoginPayload): Promise<LoginResult>
   )
 
   if (!payload.code.startsWith('mock_')) {
-    const res = await loginApi(payload.code)
+    const res = await loginApi(payload.code, silent)
     const user = toAuthUser(res.userInfo)
     Taro.setStorageSync(TOKEN_KEY, res.token)
     Taro.setStorageSync(USER_KEY, user)
+    // 明确登录成功，取消「已退出」标记，之后才允许再次静默登录
+    Taro.removeStorageSync(LOGOUT_KEY)
     console.log('[auth] 登录成功，是否新用户 =', res.isNew)
     return { token: res.token, user }
   }
@@ -150,7 +153,58 @@ export function clearAuth(): void {
   try {
     Taro.removeStorageSync(TOKEN_KEY)
     Taro.removeStorageSync(USER_KEY)
+    // 上次登录用的 code 也不留，退出后重新走 wx.login
+    Taro.removeStorageSync(CODE_KEY)
+    // 用户主动退出：之后的静默登录一律跳过，否则一进页面又被自动登回来
+    Taro.setStorageSync(LOGOUT_KEY, true)
   } catch (e) {
     /* noop */
   }
+}
+
+/** 用户是否主动退出过（退出后要等他在登录面板里重新登录） */
+export function isLoggedOut(): boolean {
+  try {
+    return !!Taro.getStorageSync(LOGOUT_KEY)
+  } catch (e) {
+    return false
+  }
+}
+
+/** 演示会话：H5 预览 / 非微信环境落的假 token（demo_ 前缀），没有后端登录态 */
+export function isDemoSession(): boolean {
+  return readToken().startsWith('demo_')
+}
+
+let sessionPending: Promise<boolean> | null = null
+
+/**
+ * 保证有登录态：已有 token 直接复用；没有就用 wx.login 的 code 静默换 token。
+ * 并发调用只发一次请求。失败返回 false，页面据此展示未登录态。
+ */
+export function ensureSession(): Promise<boolean> {
+  if (readToken()) return Promise.resolve(true)
+  if (isLoggedOut()) return Promise.resolve(false)
+  if (sessionPending) return sessionPending
+
+  sessionPending = (async () => {
+    try {
+      const code = await getWxCode()
+      const res = await exchangeToken({ code }, true)
+      return !!res.token
+    } catch (e) {
+      console.warn('[auth] 静默登录失败', e)
+      return false
+    } finally {
+      sessionPending = null
+    }
+  })()
+  return sessionPending
+}
+
+/** 需要登录的页面入口：拿不到登录态时提示并返回 false */
+export async function requireSession(): Promise<boolean> {
+  const ok = await ensureSession()
+  if (!ok) Taro.showToast({ title: '请先登录', icon: 'none' })
+  return ok
 }

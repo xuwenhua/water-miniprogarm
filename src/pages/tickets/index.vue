@@ -3,6 +3,18 @@
     <NavBar title="我的水票" />
 
     <view class="body">
+      <view v-if="loading" class="state">
+        <text class="state__t">加载中…</text>
+      </view>
+
+      <view v-else-if="error" class="state">
+        <text class="state__t">{{ error }}</text>
+        <view class="state__btn" hover-class="state__btn--tap" @tap="refresh">
+          <text>重试</text>
+        </view>
+      </view>
+
+      <template v-else>
       <view class="sum">
         <view class="sum__main">
           <text class="sum__k">{{ batchTotal }} 个批次 · 水票账户</text>
@@ -48,15 +60,16 @@
         </view>
       </view>
 
-      <view class="renew" hover-class="renew--tap" :hover-stay-time="60" @tap="onRenew">
-        <view class="renew__ic" />
-        <text class="renew__t">续购水票</text>
+      <view v-if="!batches.length" class="state">
+        <text class="state__t">还没有水票</text>
+        <text class="state__d">下单时选择水票抵扣，核销记录会出现在这里</text>
       </view>
 
       <view class="tips">
         <text class="tips__i">· 水票绑定商品，下单时自动按批次核销，先到期先使用</text>
         <text class="tips__i">· 水票不可提现、不可转赠，过期后作废</text>
       </view>
+      </template>
     </view>
 
     <!-- 使用明细：无遮罩，底部上滑，与站内其他弹层一致 -->
@@ -121,36 +134,45 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import AppIcon from '../../components/AppIcon.vue'
 import NavBar from '../../components/NavBar.vue'
 import { daysLeft, expired, type TicketBatch, type TicketLog } from '../../mock/account'
-import { loadTicketLogs, loadTickets, initialBundle } from '../../services/tickets'
+import { loadTicketLogs, loadTickets } from '../../services/tickets'
+import { requireSession } from '../../services/auth'
 
 /** 明细行图标：使用=核销循环、购买=购物车、赠送=礼物、退票=退回 */
 const LOG_ICON = { use: 'recycle', buy: 'cart', gift: 'gift', refund: 'back' } as const
 const LOG_COLOR = { use: '#D92D20', buy: '#15803D', gift: '#15803D', refund: '#64748B' } as const
 
-/** 先同步铺上兜底数据，接口回来再覆盖，避免首屏白着等超时 */
-const boot = initialBundle()
-
-const batches = ref<TicketBatch[]>(boot.batches)
+const batches = ref<TicketBatch[]>([])
 /** 可用总次数（服务端口径：仅可用批次） */
-const availableTimes = ref(boot.availableTimes)
-const batchTotal = ref(boot.batchCount)
-const nearest = ref(boot.nearestExpire || '无可用批次')
-/** 是否拿到了服务端数据，用于弹层副标题口径 */
-const live = ref(boot.live)
+const availableTimes = ref(0)
+const batchTotal = ref(0)
+const nearest = ref('')
+const loading = ref(true)
+const error = ref('')
 
 let refreshing = false
 async function refresh() {
   if (refreshing) return
   refreshing = true
+  loading.value = true
+  error.value = ''
   try {
+    const ok = await requireSession()
+    if (!ok) {
+      error.value = '请先登录后查看水票'
+      return
+    }
     const data = await loadTickets()
+    if (!data) {
+      error.value = '水票加载失败'
+      return
+    }
     batches.value = data.batches
     availableTimes.value = data.availableTimes
     batchTotal.value = data.batchCount
     nearest.value = data.nearestExpire || '无可用批次'
-    live.value = data.live
   } finally {
     refreshing = false
+    loading.value = false
   }
 }
 
@@ -207,10 +229,7 @@ const bought = computed(() => stats.value.purchase)
 const used = computed(() => stats.value.used)
 const refunded = computed(() => stats.value.refund)
 
-/** 续购：直接进选品页并定位水票分类，用户挑套餐后走既有下单链路 */
-function onRenew() {
-  Taro.navigateTo({ url: '/pages/goods/index?cat=ticket' })
-}
+/** 后端没有水票套餐和购买接口，所以本页不再放「续购水票」入口 */
 
 async function openLog(b?: TicketBatch) {
   pickedId.value = b ? b.id : null
@@ -220,10 +239,15 @@ async function openLog(b?: TicketBatch) {
   Taro.showLoading({ title: '加载明细', mask: false })
   try {
     const r = await loadTicketLogs(b?.id)
+    if (!r) {
+      showLog.value = false
+      Taro.showToast({ title: '明细加载失败', icon: 'none' })
+      return
+    }
     logs.value = r.logs
     stats.value = { purchase: r.purchaseTimes, used: r.usedTimes, refund: r.refundTimes }
     // 接口给的副标题带「可用 N 次」，比本地拼的准
-    apiSub.value = r.live ? r.sub : ''
+    apiSub.value = r.sub
   } finally {
     Taro.hideLoading()
   }
@@ -708,6 +732,48 @@ async function openLog(b?: TicketBatch) {
 
     &--out {
       color: #d92d20;
+    }
+  }
+}
+</style>
+
+<style lang="scss">
+@use '../../styles/var.scss' as *;
+
+/* 加载 / 失败 / 空态 */
+.state {
+  padding: r(56) r(16) r(24);
+  text-align: center;
+
+  &__t {
+    display: block;
+    font-size: r(14);
+    font-weight: 600;
+    color: var(--n700);
+  }
+
+  &__d {
+    display: block;
+    margin-top: r(4);
+    font-size: r(12);
+    color: var(--n400);
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: r(34);
+    margin-top: r(14);
+    padding: 0 r(22);
+    border-radius: r(17);
+    border: 1rpx solid #c7dbfb;
+    font-size: r(13);
+    font-weight: 500;
+    color: var(--p);
+
+    &--tap {
+      background: var(--p-soft);
     }
   }
 }

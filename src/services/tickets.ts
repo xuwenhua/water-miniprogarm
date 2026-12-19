@@ -6,15 +6,8 @@ import {
   type TicketDetail,
   type TicketFlow,
 } from './api'
-import {
-  TICKET_BATCHES,
-  TICKET_LOGS,
-  expired,
-  ticketRemain,
-  type TicketBatch,
-  type TicketLog,
-  type TicketLogKind,
-} from '../mock/account'
+import { toLocalDate, toLocalTime } from '../utils/format'
+import type { TicketBatch, TicketLog, TicketLogKind } from '../mock/account'
 
 /** 明细类型 → 页面图标分类 */
 const FLOW_KIND: Record<string, TicketLogKind> = { '1': 'buy', '2': 'use', '3': 'refund' }
@@ -31,7 +24,8 @@ export function mapTicketCard(c: TicketCard): TicketBatch {
       [c.pointName, total ? `共 ${total} 次` : ''].filter(Boolean).join(' · '),
     total,
     remain: Number(c.remainingTimes) || 0,
-    expire: (c.effectiveTimeEnd || '').slice(0, 10),
+    // 服务端给的是 UTC 的 ISO 时间，换算成本地日期再比较和展示
+    expire: toLocalDate(c.effectiveTimeEnd),
     station: c.pointName || '',
     pricePer,
     state: c.state,
@@ -49,7 +43,7 @@ export function mapTicketFlow(f: TicketFlow, index: number, batchId: string): Ti
     action: f.typeDesc || (kind === 'buy' ? '购买' : kind === 'refund' ? '退票' : '使用'),
     desc: f.title,
     batchName: f.countingName || '',
-    time: f.time,
+    time: toLocalTime(f.time),
     from: f.beforeTimes,
     to: f.afterTimes,
     qty: f.delta,
@@ -64,37 +58,20 @@ export interface TicketBundle {
   /** 可用批次里最近的到期日 YYYY-MM-DD */
   nearestExpire: string
   title: string
-  /** true = 服务端数据，false = 本地兜底 */
-  live: boolean
 }
 
-/** 本地兜底：没有接口数据时沿用设计稿里的示例批次 */
-export function initialBundle(): TicketBundle {
-  const nearest = TICKET_BATCHES.filter((b) => b.remain > 0 && !expired(b.expire))
-    .map((b) => b.expire)
-    .sort()[0]
-  return {
-    batches: TICKET_BATCHES,
-    availableTimes: ticketRemain(),
-    batchCount: TICKET_BATCHES.length,
-    nearestExpire: nearest || '',
-    title: TICKET_BATCHES[0]?.name || '',
-    live: false,
-  }
-}
-
-/** 带缓存的批次拉取，供下单页核销选批次复用 */
-let cache: TicketBatch[] | null = null
+/** 最近一次拉到的批次，明细反查批次ID时用 */
+let cache: TicketBatch[] = []
 
 /**
  * 我的水票（汇总 + 批次）。
- * 未登录 / 接口不可用时返回设计稿兜底数据，页面不用感知失败。
+ * 接口不可用返回 null，页面自己展示错误态——不再用 mock 顶替，否则接口挂了也看不出来。
  */
-export async function loadTickets(): Promise<TicketBundle> {
+export async function loadTickets(): Promise<TicketBundle | null> {
   const data: MyTickets | null = await getMyTickets()
-  if (!data || !Array.isArray(data.tickets) || !data.tickets.length) {
-    cache = null
-    return initialBundle()
+  if (!data || !Array.isArray(data.tickets)) {
+    cache = []
+    return null
   }
   const batches = data.tickets.map(mapTicketCard)
   cache = batches
@@ -102,21 +79,9 @@ export async function loadTickets(): Promise<TicketBundle> {
     batches,
     availableTimes: Number(data.availableTimes) || 0,
     batchCount: Number(data.batchCount) || batches.length,
-    nearestExpire: (data.nearestExpireTime || '').slice(0, 10),
+    nearestExpire: toLocalDate(data.nearestExpireTime),
     title: data.title || batches[0]?.name || '',
-    live: true,
   }
-}
-
-/** 只取批次（下单页核销用），不关心汇总 */
-export async function loadTicketBatches(): Promise<TicketBatch[]> {
-  if (cache) return cache
-  const data = await getMyTickets()
-  if (!data || !Array.isArray(data.tickets) || !data.tickets.length) {
-    return TICKET_BATCHES
-  }
-  cache = data.tickets.map(mapTicketCard)
-  return cache
 }
 
 export interface TicketLogBundle {
@@ -127,43 +92,27 @@ export interface TicketLogBundle {
   remainingTimes: number
   /** 弹层副标题：批次名 · 可用 N 次 */
   sub: string
-  live: boolean
 }
 
-/**
- * 水票明细。传 countingId 查单批次，不传查全部合并。
- * 接口失败时用本地明细兜底（按 batchId 过滤）。
- */
-export async function loadTicketLogs(countingId?: string): Promise<TicketLogBundle> {
+/** 水票明细。传 countingId 查单批次，不传查全部合并。接口不可用返回 null */
+export async function loadTicketLogs(countingId?: string): Promise<TicketLogBundle | null> {
   const data: TicketDetail | null = await getTicketFlows(countingId)
-  if (data && Array.isArray(data.flows)) {
-    // 全量明细接口不返回每条的批次ID，用名字反查，反查不到就挂空
-    const nameToId: Record<string, string> = {}
-    ;(cache || TICKET_BATCHES).forEach((b) => {
-      nameToId[b.name] = b.id
-    })
-    const logs = data.flows.map((f, i) =>
-      mapTicketFlow(f, i, countingId || nameToId[f.countingName || ''] || ''),
-    )
-    return {
-      logs,
-      purchaseTimes: Number(data.purchaseTimes) || 0,
-      usedTimes: Number(data.usedTimes) || 0,
-      refundTimes: Number(data.refundTimes) || 0,
-      remainingTimes: Number(data.remainingTimes) || 0,
-      sub: countingId ? data.countingName || '' : '全部水票',
-      live: true,
-    }
-  }
+  if (!data || !Array.isArray(data.flows)) return null
 
-  const logs = countingId ? TICKET_LOGS.filter((l) => l.batchId === countingId) : TICKET_LOGS
+  // 全量明细接口不返回每条的批次ID，用名字反查，反查不到就挂空
+  const nameToId: Record<string, string> = {}
+  cache.forEach((b) => {
+    nameToId[b.name] = b.id
+  })
+  const logs = data.flows.map((f, i) =>
+    mapTicketFlow(f, i, countingId || nameToId[f.countingName || ''] || ''),
+  )
   return {
     logs,
-    purchaseTimes: logs.filter((l) => l.qty > 0).reduce((s, l) => s + l.qty, 0),
-    usedTimes: logs.filter((l) => l.qty < 0).reduce((s, l) => s + Math.abs(l.qty), 0),
-    refundTimes: logs.filter((l) => l.kind === 'refund').reduce((s, l) => s + Math.abs(l.qty), 0),
-    remainingTimes: ticketRemain(),
-    sub: '',
-    live: false,
+    purchaseTimes: Number(data.purchaseTimes) || 0,
+    usedTimes: Number(data.usedTimes) || 0,
+    refundTimes: Number(data.refundTimes) || 0,
+    remainingTimes: Number(data.remainingTimes) || 0,
+    sub: countingId ? data.countingName || '' : '全部水票',
   }
 }

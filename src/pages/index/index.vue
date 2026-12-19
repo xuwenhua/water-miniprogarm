@@ -1,6 +1,6 @@
 <template>
   <view class="home">
-    <!-- 吸顶导航：初始透明浮于海报，滚动后变白并显示社区名 -->
+    <!-- 吸顶导航：初始透明浮于海报，滚动后变白底 -->
     <view
       class="topbar"
       :class="{ 'topbar--stuck': stuck }"
@@ -8,15 +8,17 @@
     >
       <view class="topbar__bar" :style="'height:' + navBarHeight + 'px'">
         <view v-if="!stuck" class="topbar__brand">
-          <AppIcon name="drop" :size="20" color="#ffffff" :stroke="1.6" />
-          <text class="topbar__name">{{ brandName }}</text>
+          <AppIcon name="drop" :size="20" :color="stuck ? '#0F172A' : '#ffffff'" :stroke="1.6" />
+          <text class="topbar__name" :class="{ 'topbar__name--dark': stuck }">{{ brandName }}</text>
         </view>
-        <view v-else class="topbar__comm" @tap="onSwitchCommunity">
-          <text class="topbar__name topbar__name--dark">{{ community.name }}</text>
+        <view v-else class="topbar__comm" @tap="goGoods">
+          <text class="topbar__name topbar__name--dark">{{ topTitle }}</text>
           <AppIcon name="chevd" :size="16" color="#0F172A" :stroke="1.8" />
         </view>
       </view>
     </view>
+
+    <!-- 首页轮播暂不展示（接口 getBanners 已可用，需要时再接回） -->
 
     <!-- 主视觉海报 -->
     <view class="poster" :style="'padding-top:' + headerHeight + 'px'">
@@ -28,15 +30,16 @@
         <view class="poster__badge">
           <text>一键叫水 · 送水上门</text>
         </view>
-        <view class="poster__stats">
+        <!-- 统计接口失败就整块隐藏，不用假数字顶替 -->
+        <view v-if="stats" class="poster__stats">
           <view class="poster__stat">
             <text>累计送水</text>
-            <text class="poster__num">{{ buckets }}</text>
+            <text class="poster__num">{{ fmtNum(stats.totalBucketCount) }}</text>
             <text class="poster__unit">桶</text>
           </view>
           <view class="poster__stat poster__stat--r">
             <text>服务家庭</text>
-            <text class="poster__num">{{ users }}</text>
+            <text class="poster__num">{{ fmtNum(stats.totalUserCount) }}</text>
             <text class="poster__unit">户</text>
           </view>
         </view>
@@ -65,7 +68,6 @@
             :stroke="1.8"
           />
           <text>送水上门</text>
-          <text class="entry__fast" :class="{ 'entry__fast--dim': mode !== 'delivery' }">30分钟达</text>
         </view>
         <view
           class="entry__tab"
@@ -86,10 +88,11 @@
 
       <view class="entry__body">
         <text class="entry__label">{{ mode === 'delivery' ? '选择服务社区' : '选择自取网点' }}</text>
-        <view class="entry__loc">
+        <!-- 点一下重新匹配网点（接口失败 / 未登录时的重试入口） -->
+        <view class="entry__loc" @tap="retryPoint">
           <view class="entry__loc-main">
-            <text class="entry__comm">{{ community.name }}</text>
-            <text class="entry__desc">{{ stationDesc }}</text>
+            <text class="entry__comm">{{ pointTitle }}</text>
+            <text class="entry__desc">{{ pointDesc }}</text>
           </view>
           <view class="entry__pin">
             <AppIcon name="pin" :size="16" color="#0F62D6" />
@@ -99,21 +102,21 @@
           <AppIcon name="bell" :size="14" color="#0F62D6" :stroke="1.6" />
           <text class="entry__tip-txt">{{ modeTip }}</text>
         </view>
-        <view class="entry__cta" hover-class="entry__cta--tap" @tap="goOrder">
+        <view class="entry__cta" hover-class="entry__cta--tap" @tap="goGoods">
           <text>立即下单</text>
         </view>
-        <text class="entry__note">在线挑选商品 · 送水上门 30 分钟达</text>
+        <text class="entry__note">在线挑选商品 · 送水上门或到店自取</text>
       </view>
       </view>
     </view>
 
-    <!-- 快捷入口 -->
+    <!-- 快捷入口（水票兑换后端没有功能，已去掉） -->
     <view class="quick3">
-      <view class="quick3__item" hover-class="quick3__item--tap" @tap="onQuick('ticket')">
+      <view class="quick3__item" hover-class="quick3__item--tap" @tap="onQuick('order')">
         <view class="quick3__ic" style="background: #dde8ff">
-          <AppIcon name="ticket" :size="20" color="#1668F0" />
+          <AppIcon name="cart" :size="20" color="#1668F0" />
         </view>
-        <text class="quick3__txt">水票兑换</text>
+        <text class="quick3__txt">立即下单</text>
       </view>
       <view class="quick3__item" hover-class="quick3__item--tap" @tap="onQuick('recycle')">
         <view class="quick3__ic" style="background: #dbf2e6">
@@ -129,70 +132,20 @@
       </view>
     </view>
 
-    <!-- 再来一单 -->
-    <view class="reorder" hover-class="reorder--tap" @tap="onReorder">
+    <!-- 再来一单：数据来自最近一笔订单；接口返回 null（没有订单 / 失败）时给去下单的入口 -->
+    <view v-if="orderLoaded" class="reorder" hover-class="reorder--tap" @tap="onReorder">
       <view class="reorder__ic">
         <AppIcon name="clock" :size="20" color="#0F62D6" />
       </view>
       <view class="reorder__main">
-        <text class="reorder__title">再来一单：{{ REORDER_ITEM.title }} × {{ REORDER_ITEM.qty }}</text>
-        <text class="reorder__desc">上次 11-19 送至 3 栋 2 单元 601 · 已回收 2</text>
+        <text class="reorder__title">{{ orderTitle }}</text>
+        <text class="reorder__desc">{{ orderDesc }}</text>
       </view>
-      <view class="reorder__btn"><text>复购</text></view>
+      <view class="reorder__btn"><text>{{ latestOrder ? '复购' : '去下单' }}</text></view>
     </view>
 
-    <!-- 优惠活动 -->
-    <view class="section">
-      <view class="section__head">
-        <view class="section__bar" />
-        <text class="section__title">优惠活动</text>
-      </view>
-      <view class="acts">
-        <view class="act-big" hover-class="act--tap" @tap="onActivity('ticket')">
-          <view class="act-big__drop">
-            <AppIcon name="drop" :size="38" color="#BCD6FF" :stroke="1.4" />
-          </view>
-          <view class="act-big__head">
-            <text class="act-big__title">买水票更优惠</text>
-            <text class="act-big__tag">多买多省</text>
-          </view>
-          <view class="act-big__desc">
-            <text>买水票更划算</text>
-            <text>多买多省 · 直抵</text>
-          </view>
-          <view class="act-big__card">
-            <text class="act-big__card-top">{{ brandName }}</text>
-            <text class="act-big__card-num">10+1</text>
-          </view>
-        </view>
-
-        <view class="acts__col">
-          <view class="act-sm" hover-class="act--tap" @tap="onActivity('newcomer')">
-            <text class="act-sm__title">新人福利</text>
-            <view class="act-sm__row">
-              <text class="act-sm__money">5 元</text>
-              <text class="act-sm__desc">首单立减</text>
-            </view>
-            <view class="act-sm__ic act-sm__ic--red">
-              <AppIcon name="gift" :size="17" color="#FFFFFF" :stroke="1.7" />
-            </view>
-          </view>
-
-          <view class="act-sm act-sm--indigo" hover-class="act--tap" @tap="onActivity('monthly')">
-            <text class="act-sm__title">包月水票</text>
-            <view class="act-sm__row">
-              <text class="act-sm__desc">8 桶 ¥136 · 每桶 ¥17</text>
-            </view>
-            <view class="act-sm__ic act-sm__ic--indigo">
-              <AppIcon name="ticket" :size="17" color="#FFFFFF" :stroke="1.7" />
-            </view>
-          </view>
-        </view>
-      </view>
-    </view>
-
-    <!-- 品牌公告 -->
-    <view class="notice">
+    <!-- 品牌公告：接口没有数据就整块隐藏 -->
+    <view v-if="noticeText" class="notice">
       <view class="notice__head">
         <AppIcon name="bell" :size="16" color="#0F62D6" />
         <text class="notice__title">品牌公告</text>
@@ -207,13 +160,22 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import Taro, { usePageScroll } from '@tarojs/taro'
+import Taro, { useDidShow, usePageScroll } from '@tarojs/taro'
 
 import AppIcon from '../../components/AppIcon.vue'
 import TabBar from '../../components/TabBar.vue'
 import { getNavLayout } from '../../utils/layout'
-import { getHomeStatistics, getNotices } from '../../services/api'
-import { brandName, loadBrand } from '../../services/brand'
+import {
+  getHomeStatistics,
+  getLatestOrder,
+  getNearestPoint,
+  getNotices,
+  type HomeStatistics,
+  type MyOrder,
+  type PointInfo,
+} from '../../services/api'
+import { ensureSession } from '../../services/auth'
+import { brandDeliveryNotice, brandName, loadBrand } from '../../services/brand'
 
 /** 吸顶触发阈值（设备 px） */
 const STICKY_AT = 140
@@ -231,122 +193,177 @@ type Mode = 'delivery' | 'pickup'
 
 const mode = ref<Mode>('delivery')
 
-const community = ref({
-  name: '阳光花园小区',
-  station: '阳光花园水站',
-  dist: '320m',
-  time: '约 30 分钟送达',
-})
-
-const stationDesc = computed(() =>
-  mode.value === 'delivery'
-    ? `服务网点：${community.value.station} · 距您 ${community.value.dist} · ${community.value.time}`
-    : `自取网点：${community.value.station} · 距您 ${community.value.dist}`,
-)
-
-const modeTip = computed(() =>
-  mode.value === 'delivery'
-    ? '满 2 桶免配送费，无电梯 4 楼以上 +1 元/桶'
-    : '到店出示取件码即可，营业时间 08:00–20:30',
-)
-
 function setMode(next: Mode) {
   if (mode.value === next) return
   mode.value = next
 }
 
-function goOrder() {
+/** 选品页：网点切换在选品页里，所以「切换社区」也跳这里 */
+function goGoods() {
   Taro.navigateTo({ url: '/pages/goods/index' })
 }
 
-function onSwitchCommunity() {
-  Taro.showToast({ title: '社区切换待接入', icon: 'none' })
+/* ---------------- 服务端数据（失败就隐藏对应模块，不用假数据顶替） ---------------- */
+const fmtNum = (n: number) => String(n ?? 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+/** 首页统计；接口失败时为 null，海报上的统计块整体隐藏 */
+const stats = ref<HomeStatistics | null>(null)
+
+/** 公告正文；有标题就拼在正文前面 */
+const noticeText = ref('')
+
+/* ---------------- 社区 / 网点（需登录） ---------------- */
+const point = ref<PointInfo | null>(null)
+const pointLoading = ref(true)
+/** 防止连续点击时旧请求覆盖新结果 */
+let pointSeq = 0
+
+async function loadPoint() {
+  const seq = ++pointSeq
+  pointLoading.value = true
+  // /user/nearestPoint 需要登录：先保证有 token，再取网点
+  const ok = await ensureSession()
+  if (seq !== pointSeq) return
+  if (!ok) {
+    point.value = null
+    pointLoading.value = false
+    return
+  }
+  const p = await getNearestPoint()
+  if (seq !== pointSeq) return
+  point.value = p && p.id ? p : null
+  pointLoading.value = false
 }
 
-/** 快捷入口落地页：空桶回收归到押金中心，领券中心即优惠券列表 */
+/** 点一下位置行重新匹配网点 */
+function retryPoint() {
+  void loadPoint()
+}
+
+function fmtDistance(m?: number | null): string {
+  if (typeof m !== 'number' || !Number.isFinite(m) || m < 0) return ''
+  return m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${Math.round(m)}m`
+}
+
+const pointTitle = computed(() => point.value?.pointName || '暂未匹配到网点')
+
+const pointDesc = computed(() => {
+  const p = point.value
+  if (!p) {
+    return pointLoading.value ? '正在为你匹配附近网点…' : '定位后为你匹配附近网点，也可到选品页切换'
+  }
+  // 只展示后端真实返回的地址 / 距离；没有距离（未授权定位）就不写
+  return [p.address, fmtDistance(p.distance)].filter(Boolean).join(' · ') || '以选品页展示的网点信息为准'
+})
+
+const topTitle = computed(() => point.value?.pointName || '附近网点')
+
+/**
+ * 配送说明：后端没有配送规则接口（配送费、上楼费由确认订单接口试算），
+ * 这里不再写具体数字；有品牌配置的配送说明就优先显示它。
+ */
+const modeTip = computed(() => {
+  if (brandDeliveryNotice.value) return brandDeliveryNotice.value
+  if (mode.value === 'pickup') {
+    const p = point.value
+    const hours = p?.businessStartTime && p?.businessEndTime ? `营业时间 ${p.businessStartTime}–${p.businessEndTime}` : ''
+    return hours ? `到店自取 · ${hours}` : '到店自取，营业时间以网点信息为准'
+  }
+  return '配送费、上楼费以下单页试算结果为准'
+})
+
+/* ---------------- 再来一单（需登录） ---------------- */
+const latestOrder = ref<MyOrder | null>(null)
+const orderLoaded = ref(false)
+
+async function loadLatestOrder() {
+  const ok = await ensureSession()
+  if (!ok) {
+    latestOrder.value = null
+    orderLoaded.value = true
+    return
+  }
+  // 没有订单时后端 data 为 null；接口失败时 requestOrNull 也返回 null，两者这里同样处理
+  const o = await getLatestOrder()
+  latestOrder.value = o && o.id ? o : null
+  orderLoaded.value = true
+}
+
+function fmtTime(s?: string): string {
+  if (!s) return ''
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s)
+  return m ? `${m[2]}-${m[3]} ${m[4]}:${m[5]}` : s
+}
+
+const orderTitle = computed(() => {
+  const o = latestOrder.value
+  if (!o) return '还没有订单'
+  const first = o.items && o.items[0]
+  const name = first?.goodsName || '商品'
+  const total = Number(o.totalNum) || 0
+  return `再来一单：${name}${total > 0 ? ` · 共 ${total} 件` : ''}`
+})
+
+const orderDesc = computed(() => {
+  const o = latestOrder.value
+  if (!o) return '去选品页下一单吧'
+  return [o.pointName, fmtTime(o.createTime)].filter(Boolean).join(' · ')
+})
+
+/**
+ * 复购：订单接口不回 specId，拼不出下单草稿（原来的 qq_order_draft 逻辑已删），
+ * 统一跳选品页，由选品页按该网点重新加载商品。
+ */
+function onReorder() {
+  const o = latestOrder.value
+  if (!o || !o.pointId) {
+    Taro.navigateTo({ url: '/pages/goods/index' })
+    return
+  }
+  Taro.navigateTo({ url: '/pages/goods/index?pointId=' + encodeURIComponent(o.pointId) })
+}
+
+/* ---------------- 快捷入口 ---------------- */
+/**
+ * 快捷入口：三个都有真实落地页。
+ * 「水票兑换」后端没有功能，已去掉；
+ * 原来三块硬编码优惠活动（买水票 10+1 / 新人 5 元首单立减 / 包月 8 桶 ¥136）后端没有活动接口，也已整块删除。
+ */
 const QUICK_PAGE: Record<string, string> = {
+  order: '/pages/goods/index',
   recycle: '/pages/deposit/index',
   coupon: '/pages/coupons/index',
 }
 
-/* ---------------- 服务端数据（拿不到就用本地兜底，不影响首页可用） ---------------- */
-const fmtNum = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-
-/** 运营基数未配置时（接口返回 0）用设计稿的展示值，避免首页出现"累计送水 0 桶" */
-const FALLBACK_BUCKETS = 128640
-const FALLBACK_USERS = 21380
-
-const buckets = ref(fmtNum(FALLBACK_BUCKETS))
-const users = ref(fmtNum(FALLBACK_USERS))
-const noticeText = ref(
-  '11 月 25 日起冬季配送时间调整为 07:30–20:30；暴雨等恶劣天气可能延迟，敬请谅解。客服热线 400-820-6611。',
-)
-
-onMounted(async () => {
-  loadBrand()
-  const [st, notices] = await Promise.all([getHomeStatistics(), getNotices(1)])
-  if (st) {
-    // 阈值 100：运营基数没配时接口会给 0 或 1，直接展示反而像故障
-    if (st.totalBucketCount >= 100) buckets.value = fmtNum(st.totalBucketCount)
-    if (st.totalUserCount >= 100) users.value = fmtNum(st.totalUserCount)
-  }
-  const n = notices && notices[0]
-  if (n && (n.content || n.title)) noticeText.value = n.content || n.title || ''
-})
-
 function onQuick(key: string) {
   const url = QUICK_PAGE[key]
-  if (!url) {
-    Taro.showToast({ title: '功能待接入', icon: 'none' })
-    return
-  }
+  if (!url) return
   Taro.navigateTo({ url })
 }
 
-/** 上次购买的商品，复购时原样带回确认页 */
-const REORDER_ITEM = {
-  id: 'g1',
-  title: '农夫山泉 18.9L',
-  name: '农夫山泉 天然水 18.9L',
-  price: 20,
-  qty: 2,
-}
+/* ---------------- 加载 ---------------- */
+/** 首页首次加载是否完成：之后从下单页返回时才会刷新最近订单 */
+let ready = false
 
-/**
- * 复购：不经过选品页，直接把上次的商品写成下单草稿跳确认页。
- * 确认页支持改数量/换地址/选水票，等于「一步回到上次的下单现场」。
- */
-function onReorder() {
-  const items = [
-    {
-      id: REORDER_ITEM.id,
-      name: REORDER_ITEM.name,
-      price: REORDER_ITEM.price,
-      qty: REORDER_ITEM.qty,
-      cat: '饮用水',
-      icon: 'drop',
-      tone: 'blue',
-    },
-  ]
-  const total = REORDER_ITEM.price * REORDER_ITEM.qty
+onMounted(async () => {
+  void loadBrand()
+  const [st, notices] = await Promise.all([
+    getHomeStatistics(),
+    getNotices(1),
+    loadPoint(),
+    loadLatestOrder(),
+  ])
+  // 如实展示后端数值（联调环境基数很小），不再用兜底大数
+  stats.value = st && st.totalBucketCount != null && st.totalUserCount != null ? st : null
+  const n = notices && notices[0]
+  if (n) noticeText.value = [n.title, n.content].filter(Boolean).join('：')
+  ready = true
+})
 
-  Taro.setStorageSync('qq_order_draft', {
-    community: '阳光花园小区',
-    station: '阳光花园水站',
-    mode: 'delivery',
-    items,
-    total,
-    discount: 0,
-    payable: total,
-  })
-
-  Taro.navigateTo({ url: '/pages/order-confirm/index' })
-}
-
-function onActivity(_key: string) {
-  Taro.showToast({ title: '活动页待接入', icon: 'none' })
-}
-
+// 下单后返回首页：刷新「再来一单」，避免还显示旧订单
+useDidShow(() => {
+  if (ready) void loadLatestOrder()
+})
 </script>
 
 <style lang="scss">
@@ -565,20 +582,6 @@ function onActivity(_key: string) {
     }
   }
 
-  /* 时效标签收进 tab 内部，不再悬浮遮挡 */
-  &__fast {
-    height: r(18);
-    padding: 0 r(5);
-    border-radius: r(4);
-    background: #fdecea;
-    color: #d92d20;
-    font-size: r(10);
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    font-weight: 500;
-  }
-
   &__body {
     padding: r(14);
   }
@@ -776,206 +779,6 @@ function onActivity(_key: string) {
     font-size: r(12);
     color: #ffffff;
   }
-}
-
-/* ---------- 优惠活动 ---------- */
-.section {
-  padding: r(18) r(12) 0;
-
-  &__head {
-    display: flex;
-    align-items: center;
-    gap: r(8);
-  }
-
-  &__bar {
-    width: r(3);
-    height: r(15);
-    border-radius: r(2);
-    background: var(--p);
-  }
-
-  &__title {
-    font-size: r(16);
-    font-weight: 600;
-    color: var(--n900);
-  }
-}
-
-.acts {
-  display: flex;
-  gap: r(8);
-  margin-top: r(10);
-}
-
-.acts__col {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: r(8);
-}
-
-.act-big {
-  position: relative;
-  flex-shrink: 0;
-  width: r(180);
-  height: r(176);
-  padding: r(14);
-  border-radius: r(12);
-  background: var(--p-soft);
-  overflow: hidden;
-
-  &__drop {
-    position: absolute;
-    left: r(18);
-    bottom: r(26);
-    transform: rotate(-10deg);
-  }
-
-  &__head {
-    display: flex;
-    align-items: center;
-    gap: r(4);
-  }
-
-  &__title {
-    flex: 1;
-    min-width: 0;
-    font-size: r(14);
-    line-height: r(22);
-    font-weight: 600;
-    color: var(--n900);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__tag {
-    flex-shrink: 0;
-    height: r(22);
-    padding: 0 r(6);
-    border-radius: r(11);
-    background: #1668f0;
-    display: flex;
-    align-items: center;
-    font-size: r(11);
-    color: #ffffff;
-    font-weight: 500;
-  }
-
-  &__desc {
-    display: block;
-    margin-top: r(6);
-    width: r(110);
-    font-size: r(12);
-    line-height: 1.75;
-    color: var(--n500);
-
-    text {
-      display: block;
-    }
-  }
-
-  &__card {
-    position: absolute;
-    right: r(14);
-    bottom: r(20);
-    width: r(88);
-    height: r(56);
-    padding: r(8);
-    border-radius: r(8);
-    background: linear-gradient(140deg, #4fa3ff, #1668f0);
-    box-shadow: 0 r(8) r(16) r(-4) rgba(22, 119, 255, 0.45);
-    transform: rotate(-6deg);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  &__card-top {
-    font-size: r(11);
-    color: rgba(255, 255, 255, 0.9);
-  }
-
-  &__card-num {
-    font-size: r(19);
-    font-weight: 600;
-    font-style: italic;
-    letter-spacing: r(1);
-    color: #ffffff;
-  }
-}
-
-.act-sm {
-  position: relative;
-  flex: 1;
-  min-height: r(76);
-  padding: r(12);
-  border-radius: r(12);
-  background: #fdecea;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-
-  &--indigo {
-    background: #edf0fe;
-  }
-
-  &__title {
-    display: block;
-    padding-right: r(46);
-    font-size: r(15);
-    line-height: r(22);
-    font-weight: 600;
-    color: var(--n900);
-  }
-
-  &__row {
-    display: flex;
-    align-items: baseline;
-    gap: r(4);
-    margin-top: r(4);
-  }
-
-  &__money {
-    font-size: r(13);
-    font-weight: 600;
-    color: #d92d20;
-  }
-
-  &__desc {
-    font-size: r(12);
-    color: var(--n500);
-  }
-
-  &__ic {
-    position: absolute;
-    right: r(14);
-    top: r(10);
-    width: r(34);
-    height: r(34);
-    border-radius: r(10);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    &--red {
-      background: linear-gradient(140deg, #ff8aa0, #f5455c);
-      box-shadow: 0 r(6) r(12) r(-3) rgba(245, 69, 92, 0.42);
-    }
-
-    &--indigo {
-      background: linear-gradient(140deg, #7aa8ff, #3d6dff);
-      box-shadow: 0 r(6) r(12) r(-3) rgba(61, 109, 255, 0.42);
-      transform: rotate(8deg);
-    }
-  }
-}
-
-.act--tap {
-  opacity: 0.88;
 }
 
 /* ---------- 品牌公告 ---------- */

@@ -9,6 +9,8 @@ export interface GoodsTicket {
 
 export interface Goods {
   id: string
+  /** 服务端商品ID（mapPointGoods 填入）；下单草稿要带上，订单接口只回 goodsId 不回 specId */
+  goodsId?: string
   name: string
   /** 角标：销量第一 / 会员价 / 网点自营 */
   tag: string

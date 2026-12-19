@@ -28,6 +28,7 @@ export function mapPointGoods(list: PointGoods[], categories: GoodsCategory[]): 
     return {
       /** 下单传 specId + quantity，所以购物车用 specId 当 key */
       id: g.specId,
+      goodsId: g.goodsId,
       name: g.goodsName,
       tag: g.brand || g.goodsTypeDesc || g.specName || '',
       price: Number(g.salePrice) || 0,
